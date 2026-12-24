@@ -22,36 +22,49 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
     admin = create_user(db_session, username="admin_qr", role=UserRole.ADMIN)
     scanner = create_user(db_session, username="gate_scanner", role=UserRole.SCANNER)
 
-    # Register a first-year student (auto-issues active QR pass).
-    fy_reg = client.post(
+    # Register a slot_1 student (12:00 PM – 12:30 PM).
+    s1_reg = client.post(
         "/api/v1/auth/register",
         json={
             "full_name": "Meera Nair",
-            "roll_number": "26FY001",
+            "roll_number": "26S1001",
             "email": "meera@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     ).json()
-    fy_token = fy_reg["qr_pass"]["token"]
+    s1_token = s1_reg["qr_pass"]["token"]
 
-    # Register a second-year student.
-    sy_reg = client.post(
+    # Register a slot_2 student (12:30 PM – 1:00 PM).
+    s2_reg = client.post(
         "/api/v1/auth/register",
         json={
             "full_name": "Rohan Kulkarni",
-            "roll_number": "25SY001",
+            "roll_number": "25S2001",
             "email": "rohan@example.com",
-            "academic_year": "second_year",
+            "time_slot": "slot_2",
             "password": "StrongPassword1",
         },
     ).json()
-    sy_token = sy_reg["qr_pass"]["token"]
+    s2_token = s2_reg["qr_pass"]["token"]
+
+    # Register a slot_3 student (1:00 PM – 1:30 PM).
+    s3_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Diya Sharma",
+            "roll_number": "25S3001",
+            "email": "diya@example.com",
+            "time_slot": "slot_3",
+            "password": "StrongPassword1",
+        },
+    ).json()
+    s3_token = s3_reg["qr_pass"]["token"]
 
     # Student can download QR pass PNG image.
     img_res = client.get(
         "/api/v1/qr-passes/me/image",
-        headers={"Authorization": f"Bearer {fy_reg['access_token']}"},
+        headers={"Authorization": f"Bearer {s1_reg['access_token']}"},
     )
     assert img_res.status_code == 200
     assert img_res.headers["content-type"] == "image/png"
@@ -65,64 +78,72 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
     assert log.student_id is None
     assert stu is None
 
-    # 2. First-year student scans at 12:10 PM IST -> SUCCESS.
+    # 2. slot_1 student scans at 12:10 PM IST -> SUCCESS.
     log, stu, msg = entry_service.process_scan(
-        db_session, fy_token, scanner, now=_ist_as_utc(23, 12, 10)
+        db_session, s1_token, scanner, now=_ist_as_utc(23, 12, 10)
     )
     assert log.scan_status == ScanStatus.SUCCESS
     assert log.rejection_reason is None
-    assert stu is not None and stu.roll_number == "26FY001"
+    assert stu is not None and stu.roll_number == "26S1001"
     assert "Meera Nair" in msg
 
-    # 3. Duplicate scan by same first-year student at 12:20 PM IST same day -> REJECTED.
+    # 3. Duplicate scan by same slot_1 student at 12:20 PM IST same day -> REJECTED.
     dup_log, _, _ = entry_service.process_scan(
-        db_session, fy_token, scanner, now=_ist_as_utc(23, 12, 20)
+        db_session, s1_token, scanner, now=_ist_as_utc(23, 12, 20)
     )
     assert dup_log.scan_status == ScanStatus.REJECTED
     assert "duplicate" in (dup_log.rejection_reason or "").lower()
 
-    # 4. Second-year student tries at 12:44 PM IST -> REJECTED (outside slot).
+    # 4. slot_2 student tries at 12:29 PM IST -> REJECTED ("Wrong time slot").
     early_log, _, _ = entry_service.process_scan(
-        db_session, sy_token, scanner, now=_ist_as_utc(23, 12, 44)
+        db_session, s2_token, scanner, now=_ist_as_utc(23, 12, 29)
     )
     assert early_log.scan_status == ScanStatus.REJECTED
-    assert "slot" in (early_log.rejection_reason or "").lower()
+    assert "wrong time slot" in (early_log.rejection_reason or "").lower()
+    assert "12:30 PM – 1:00 PM" in (early_log.rejection_reason or "")
 
-    # 5. At exactly 12:45 PM IST: second-year becomes eligible -> SUCCESS.
-    sy_ok_log, sy_stu, _ = entry_service.process_scan(
-        db_session, sy_token, scanner, now=_ist_as_utc(23, 12, 45)
+    # 5. At exactly 12:30 PM IST: slot_2 becomes eligible -> SUCCESS.
+    s2_ok_log, s2_stu, _ = entry_service.process_scan(
+        db_session, s2_token, scanner, now=_ist_as_utc(23, 12, 30)
     )
-    assert sy_ok_log.scan_status == ScanStatus.SUCCESS
-    assert sy_stu is not None and sy_stu.roll_number == "25SY001"
+    assert s2_ok_log.scan_status == ScanStatus.SUCCESS
+    assert s2_stu is not None and s2_stu.roll_number == "25S2001"
 
-    # 6. Next day at 12:10 PM IST: first-year student is eligible again -> SUCCESS.
+    # 6. At exactly 1:00 PM IST: slot_3 becomes eligible -> SUCCESS.
+    s3_ok_log, s3_stu, _ = entry_service.process_scan(
+        db_session, s3_token, scanner, now=_ist_as_utc(23, 13, 0)
+    )
+    assert s3_ok_log.scan_status == ScanStatus.SUCCESS
+    assert s3_stu is not None and s3_stu.roll_number == "25S3001"
+
+    # 7. Next day at 12:10 PM IST: slot_1 student is eligible again -> SUCCESS.
     next_day_log, _, _ = entry_service.process_scan(
-        db_session, fy_token, scanner, now=_ist_as_utc(24, 12, 10)
+        db_session, s1_token, scanner, now=_ist_as_utc(24, 12, 10)
     )
     assert next_day_log.scan_status == ScanStatus.SUCCESS
 
-    # 7. Admin rotates pass -> old token rejected.
+    # 8. Admin rotates pass -> old token rejected.
     new_pass = client.post(
-        f"/api/v1/qr-passes/generate/{fy_reg['student']['id']}",
+        f"/api/v1/qr-passes/generate/{s1_reg['student']['id']}",
         headers=auth_headers(admin),
     ).json()
-    assert new_pass["token"] != fy_token
+    assert new_pass["token"] != s1_token
 
     rotated_log, _, _ = entry_service.process_scan(
-        db_session, fy_token, scanner, now=_ist_as_utc(25, 12, 10)
+        db_session, s1_token, scanner, now=_ist_as_utc(25, 12, 10)
     )
     assert rotated_log.scan_status == ScanStatus.REJECTED
     assert "revoked" in (rotated_log.rejection_reason or "").lower()
 
-    # 8. Filter scan history via API.
+    # 9. Filter scan history via API using time_slot.
     logs_res = client.get(
         "/api/v1/entries/logs",
-        params={"scan_status": "success", "academic_year": "first_year"},
+        params={"scan_status": "success", "time_slot": "slot_1"},
         headers=auth_headers(scanner),
     )
     assert logs_res.status_code == 200
     assert len(logs_res.json()) == 2
-    assert logs_res.json()[0]["roll_number"] == "26FY001"
+    assert logs_res.json()[0]["roll_number"] == "26S1001"
 
     date_filtered = client.get(
         "/api/v1/entries/logs",
@@ -143,9 +164,9 @@ def test_scan_rejects_inactive_student_and_revoked_pass(
         "/api/v1/auth/register",
         json={
             "full_name": "Inactive Student",
-            "roll_number": "26FY099",
+            "roll_number": "26INACT99",
             "email": "inactive@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     ).json()
@@ -153,7 +174,6 @@ def test_scan_rejects_inactive_student_and_revoked_pass(
     pass_id = reg["qr_pass"]["id"]
     token = reg["qr_pass"]["token"]
 
-    # Deactivate student account.
     client.patch(
         f"/api/v1/students/{student_id}/status",
         headers=auth_headers(admin),
@@ -165,7 +185,6 @@ def test_scan_rejects_inactive_student_and_revoked_pass(
     assert inact_log.scan_status == ScanStatus.REJECTED
     assert "inactive" in (inact_log.rejection_reason or "").lower()
 
-    # Reactivate student, revoke pass.
     client.patch(
         f"/api/v1/students/{student_id}/status",
         headers=auth_headers(admin),
@@ -187,15 +206,15 @@ def test_http_scan_endpoint_logs_and_returns_student_details(
         "/api/v1/auth/register",
         json={
             "full_name": "Priya Menon",
-            "roll_number": "26FY555",
+            "roll_number": "26HTTP555",
             "email": "priya@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     ).json()
     token = reg["qr_pass"]["token"]
 
-    # Freeze backend server time inside First Year slot (12:15 PM IST).
+    # Freeze backend server time inside slot_1 (12:15 PM IST).
     fixed_now = _ist_as_utc(23, 12, 15)
 
     class _FrozenDateTime(datetime):
@@ -214,10 +233,10 @@ def test_http_scan_endpoint_logs_and_returns_student_details(
     body = ok_res.json()
     assert body["status"] == "success"
     assert body["student_name"] == "Priya Menon"
-    assert body["roll_number"] == "26FY555"
+    assert body["roll_number"] == "26HTTP555"
+    assert body["time_slot"] == "slot_1"
     assert body["log"]["scanner_id"] == scanner.id
 
-    # Immediate second HTTP scan on same day is rejected as duplicate.
     dup_res = client.post(
         "/api/v1/entries/scan",
         headers=auth_headers(scanner),
@@ -227,7 +246,6 @@ def test_http_scan_endpoint_logs_and_returns_student_details(
     assert dup_res.json()["status"] == "rejected"
     assert "duplicate" in dup_res.json()["log"]["rejection_reason"].lower()
 
-    # Unknown token over HTTP logs rejection with null student_id.
     bad_res = client.post(
         "/api/v1/entries/scan",
         headers=auth_headers(scanner),

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.database.session import get_db
 from app.models.entry_log import ScanStatus
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 from app.models.user import User, UserRole
 from app.schemas.entry_log import EntryLogRead, EntryScanRequest, EntryScanResponse
 from app.schemas.slots import SlotInfo
@@ -40,7 +40,7 @@ def scan_qr_pass(
         message=message,
         student_name=student.full_name if student is not None else None,
         roll_number=student.roll_number if student is not None else None,
-        academic_year=student.academic_year if student is not None else None,
+        time_slot=student.time_slot if student is not None else None,
         assigned_slot=assigned_slot,
         log=entry_service.serialize_entry_log(log),
         student=student_read,
@@ -79,7 +79,7 @@ def list_entry_logs(
     scan_status: ScanStatus | None = None,
     student_id: int | None = None,
     scanner_id: int | None = None,
-    academic_year: AcademicYear | None = None,
+    time_slot: TimeSlot | None = None,
     roll_number: str | None = None,
     date_from: date | None = Query(default=None, description="Start date in IST (YYYY-MM-DD)"),
     date_to: date | None = Query(default=None, description="End date in IST (YYYY-MM-DD)"),
@@ -94,7 +94,7 @@ def list_entry_logs(
         scan_status=scan_status,
         student_id=student_id,
         scanner_id=scanner_id,
-        academic_year=academic_year,
+        time_slot=time_slot,
         roll_number=roll_number,
         date_from=date_from,
         date_to=date_to,

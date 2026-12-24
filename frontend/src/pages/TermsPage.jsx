@@ -32,14 +32,17 @@ export function TermsPage() {
               </p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>
-                  <strong>First Year:</strong> 12:00 PM (inclusive) – 12:45 PM (exclusive)
+                  <strong>Slot 1:</strong> 12:00 PM (inclusive) – 12:30 PM (exclusive)
                 </li>
                 <li>
-                  <strong>Second Year:</strong> 12:45 PM (inclusive) – 1:30 PM (exclusive)
+                  <strong>Slot 2:</strong> 12:30 PM (inclusive) – 1:00 PM (exclusive)
+                </li>
+                <li>
+                  <strong>Slot 3:</strong> 1:00 PM (inclusive) – 1:30 PM (exclusive)
                 </li>
               </ul>
               <p className="mt-2">
-                Students cannot alter their roll number, academic year, or assigned slot.
+                Students cannot alter their roll number or selected time slot after registration.
               </p>
             </section>
 

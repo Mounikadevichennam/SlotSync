@@ -7,7 +7,7 @@ from app.api.deps import require_roles
 from app.core.exceptions import ConflictError, NotFoundError
 from app.database.session import get_db
 from app.models.entry_log import ScanStatus
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 from app.models.user import User, UserRole
 from app.schemas.admin import AdminStatsResponse
 from app.schemas.auth import (
@@ -148,7 +148,7 @@ def list_admin_entry_history(
     scan_status: ScanStatus | None = None,
     student_id: int | None = None,
     scanner_id: int | None = None,
-    academic_year: AcademicYear | None = None,
+    time_slot: TimeSlot | None = None,
     roll_number: str | None = None,
     date_from: date | None = Query(default=None, description="Start date in IST (YYYY-MM-DD)"),
     date_to: date | None = Query(default=None, description="End date in IST (YYYY-MM-DD)"),
@@ -163,7 +163,7 @@ def list_admin_entry_history(
         scan_status=scan_status,
         student_id=student_id,
         scanner_id=scanner_id,
-        academic_year=academic_year,
+        time_slot=time_slot,
         roll_number=roll_number,
         date_from=date_from,
         date_to=date_to,

@@ -130,10 +130,23 @@ export function extractApiError(error, fallback = 'Something went wrong. Please 
   return fallback
 }
 
-export function formatAcademicYear(year) {
-  if (year === 'first_year') return 'First Year'
-  if (year === 'second_year') return 'Second Year'
-  return year || '—'
+export const TIME_SLOTS = [
+  { value: 'slot_1', label: '12:00 PM – 12:30 PM' },
+  { value: 'slot_2', label: '12:30 PM – 1:00 PM' },
+  { value: 'slot_3', label: '1:00 PM – 1:30 PM' },
+]
+
+const TIME_SLOT_LABEL_MAP = Object.fromEntries(
+  TIME_SLOTS.map((slot) => [slot.value, slot.label])
+)
+
+export function formatTimeSlot(timeSlot) {
+  if (!timeSlot) return '—'
+  return TIME_SLOT_LABEL_MAP[timeSlot] || timeSlot
+}
+
+export function normalizeRollNumber(rollNumber) {
+  return String(rollNumber || '').trim().toUpperCase()
 }
 
 export function formatIstTimestamp(isoString) {

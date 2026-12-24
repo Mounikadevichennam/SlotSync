@@ -14,13 +14,12 @@ def test_student_self_update_allows_permitted_and_blocks_protected_fields(
             "full_name": "Ananya Rao",
             "roll_number": "26CS101",
             "email": "ananya@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     ).json()
     headers = {"Authorization": f"Bearer {reg['access_token']}"}
 
-    # Permitted fields update cleanly.
     ok_res = client.patch(
         "/api/v1/students/me",
         headers=headers,
@@ -30,11 +29,10 @@ def test_student_self_update_allows_permitted_and_blocks_protected_fields(
     assert ok_res.json()["full_name"] == "Ananya K. Rao"
     assert ok_res.json()["photo_url"] == "https://example.com/new.png"
 
-    # Protected fields are strictly forbidden.
     for forbidden in (
         {"roll_number": "26CS999"},
-        {"academic_year": "second_year"},
-        {"assigned_slot": {"start_time": "12:45"}},
+        {"time_slot": "slot_2"},
+        {"assigned_slot": {"start_time": "12:30"}},
     ):
         assert client.patch("/api/v1/students/me", headers=headers, json=forbidden).status_code == 422
 
@@ -53,22 +51,23 @@ def test_admin_student_crud_syncs_roll_number_and_status(
             "full_name": "Vikram Mehta",
             "roll_number": "26CS001",
             "email": "Vikram@Example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
         },
     )
     assert create_res.status_code == 201
     student = create_res.json()
-    assert student["assigned_slot"]["display_window"] == "12:00 PM - 12:45 PM IST"
+    assert student["assigned_slot"]["display_window"] == "12:00 PM – 12:30 PM"
 
-    # Admin updates academic_year and roll_number -> slot auto-updates & login username syncs.
+    # Admin updates time_slot and roll_number -> slot updates & login username syncs.
     patch_res = client.patch(
         f"/api/v1/students/{student['id']}",
         headers=auth_headers(admin),
-        json={"academic_year": "second_year", "roll_number": "25CS200"},
+        json={"time_slot": "slot_3", "roll_number": "25CS200"},
     )
     assert patch_res.status_code == 200
     updated = patch_res.json()
-    assert updated["assigned_slot"]["display_window"] == "12:45 PM - 1:30 PM IST"
+    assert updated["time_slot"] == "slot_3"
+    assert updated["assigned_slot"]["display_window"] == "1:00 PM – 1:30 PM"
 
     login_res = client.post(
         "/api/v1/auth/student/login",
@@ -76,7 +75,7 @@ def test_admin_student_crud_syncs_roll_number_and_status(
     )
     assert login_res.status_code == 200
 
-    # Admin deactivates student account and filters by is_active.
+    # Admin deactivates student account and filters by is_active & time_slot.
     deact_res = client.patch(
         f"/api/v1/students/{student['id']}/status",
         headers=auth_headers(admin),
@@ -87,13 +86,12 @@ def test_admin_student_crud_syncs_roll_number_and_status(
 
     inactive_list = client.get(
         "/api/v1/students",
-        params={"is_active": False},
+        params={"is_active": False, "time_slot": "slot_3"},
         headers=auth_headers(admin),
     )
     assert inactive_list.status_code == 200
     assert len(inactive_list.json()) == 1
 
-    # Admin deletes student.
     assert client.delete(f"/api/v1/students/{student['id']}", headers=auth_headers(admin)).status_code == 204
     assert client.get(f"/api/v1/students/{student['id']}", headers=auth_headers(admin)).status_code == 404
 
@@ -112,7 +110,7 @@ def test_create_student_rejects_non_student_user_role(
             "full_name": "Not A Student",
             "roll_number": "26XX999",
             "email": "scanner@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
         },
     )
     assert res.status_code == 400
@@ -125,7 +123,7 @@ def test_photo_url_and_upload_magic_byte_validation(client: TestClient) -> None:
             "full_name": "XSS Check",
             "roll_number": "26SEC001",
             "email": "sec1@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "photo_url": "javascript:alert(1)",
             "password": "StrongPassword1",
         },
@@ -138,13 +136,12 @@ def test_photo_url_and_upload_magic_byte_validation(client: TestClient) -> None:
             "full_name": "Upload Check",
             "roll_number": "26SEC002",
             "email": "sec2@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     ).json()
     headers = {"Authorization": f"Bearer {reg['access_token']}"}
 
-    # Spoofed MIME type (HTML content claiming to be image/png) must be rejected.
     spoofed = client.post(
         "/api/v1/students/me/photo",
         headers=headers,

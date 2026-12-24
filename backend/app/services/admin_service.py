@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.entry_log import EntryLog, ScanStatus
-from app.models.student import AcademicYear, Student
+from app.models.student import Student, TimeSlot
 from app.models.user import User, UserRole
 from app.schemas.admin import AdminStatsResponse
 from app.schemas.slots import SlotInfo
@@ -29,11 +29,14 @@ def get_dashboard_stats(
     active_students = db.execute(
         select(func.count(Student.id)).join(Student.user).where(User.is_active.is_(True))
     ).scalar_one()
-    first_year_students = db.execute(
-        select(func.count(Student.id)).where(Student.academic_year == AcademicYear.FIRST_YEAR)
+    slot_1_students = db.execute(
+        select(func.count(Student.id)).where(Student.time_slot == TimeSlot.SLOT_1)
     ).scalar_one()
-    second_year_students = db.execute(
-        select(func.count(Student.id)).where(Student.academic_year == AcademicYear.SECOND_YEAR)
+    slot_2_students = db.execute(
+        select(func.count(Student.id)).where(Student.time_slot == TimeSlot.SLOT_2)
+    ).scalar_one()
+    slot_3_students = db.execute(
+        select(func.count(Student.id)).where(Student.time_slot == TimeSlot.SLOT_3)
     ).scalar_one()
     total_scanners = db.execute(
         select(func.count(User.id)).where(User.role == UserRole.SCANNER)
@@ -65,7 +68,7 @@ def get_dashboard_stats(
     active_slot_def = get_current_active_slot(now)
     current_active_slot = (
         SlotInfo(
-            academic_year=active_slot_def.academic_year,
+            time_slot=active_slot_def.time_slot,
             label=active_slot_def.label,
             start_time=active_slot_def.start_time.strftime("%H:%M"),
             end_time=active_slot_def.end_time.strftime("%H:%M"),
@@ -79,8 +82,9 @@ def get_dashboard_stats(
     return AdminStatsResponse(
         total_students=total_students,
         active_students=active_students,
-        first_year_students=first_year_students,
-        second_year_students=second_year_students,
+        slot_1_students=slot_1_students,
+        slot_2_students=slot_2_students,
+        slot_3_students=slot_3_students,
         total_scanners=total_scanners,
         total_scans=total_scans,
         successful_scans=successful_scans,

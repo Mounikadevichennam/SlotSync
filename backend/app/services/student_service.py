@@ -3,10 +3,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
-from app.models.student import AcademicYear, Student
+from app.models.student import Student, TimeSlot
 from app.models.user import User, UserRole
 from app.schemas.student import StudentCreate, StudentSelfUpdate, StudentUpdate
-from app.utils.validators import validate_roll_number_for_academic_year
 
 
 def get_student_by_id(db: Session, student_id: int) -> Student | None:
@@ -23,7 +22,7 @@ def get_student_by_user_id(db: Session, user_id: int) -> Student | None:
 
 def list_students(
     db: Session,
-    academic_year: AcademicYear | None = None,
+    time_slot: TimeSlot | None = None,
     is_active: bool | None = None,
     search: str | None = None,
     skip: int = 0,
@@ -32,8 +31,8 @@ def list_students(
     """List students with optional filters, text search, and pagination."""
     stmt = select(Student).join(Student.user).options(joinedload(Student.user))
 
-    if academic_year is not None:
-        stmt = stmt.where(Student.academic_year == academic_year)
+    if time_slot is not None:
+        stmt = stmt.where(Student.time_slot == time_slot)
 
     if is_active is not None:
         stmt = stmt.where(User.is_active.is_(is_active))
@@ -63,12 +62,18 @@ def create_student(db: Session, payload: StudentCreate) -> Student:
     if get_student_by_user_id(db, payload.user_id) is not None:
         raise ConflictError("A student profile already exists for this user.")
 
+    existing_roll = db.execute(
+        select(Student.id).where(Student.roll_number == payload.roll_number)
+    ).scalar_one_or_none()
+    if existing_roll is not None:
+        raise ConflictError("This roll number is already registered.")
+
     student = Student(
         user_id=payload.user_id,
         full_name=payload.full_name,
         roll_number=payload.roll_number,
         email=payload.email,
-        academic_year=payload.academic_year,
+        time_slot=payload.time_slot,
         photo_url=payload.photo_url,
     )
     db.add(student)
@@ -76,9 +81,10 @@ def create_student(db: Session, payload: StudentCreate) -> Student:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise ConflictError(
-            "A student with this roll number, email, or user ID already exists."
-        ) from exc
+        err_msg = str(exc.orig).lower() if exc.orig else str(exc).lower()
+        if "roll_number" in err_msg:
+            raise ConflictError("This roll number is already registered.") from exc
+        raise ConflictError("A student with this email or user ID already exists.") from exc
 
     return get_student_by_id(db, student.id)  # type: ignore[return-value]
 
@@ -120,27 +126,6 @@ def update_student(db: Session, student_id: int, payload: StudentUpdate) -> Stud
         raise NotFoundError("Student not found.")
 
     update_data = payload.model_dump(exclude_unset=True)
-
-    # Validate final combined roll_number + academic_year when either field is being updated.
-    if "roll_number" in update_data or "academic_year" in update_data:
-        final_roll = (
-            update_data["roll_number"]
-            if update_data.get("roll_number") is not None
-            else student.roll_number
-        )
-        final_year = (
-            update_data["academic_year"]
-            if update_data.get("academic_year") is not None
-            else student.academic_year
-        )
-        try:
-            final_roll = validate_roll_number_for_academic_year(final_roll, final_year)
-        except ValueError as exc:
-            raise ValidationError(str(exc)) from exc
-
-        if "roll_number" in update_data:
-            update_data["roll_number"] = final_roll
-
     if "roll_number" in update_data and update_data["roll_number"] is not None:
         student.user.username = update_data["roll_number"].strip().lower()
 
@@ -151,7 +136,10 @@ def update_student(db: Session, student_id: int, payload: StudentUpdate) -> Stud
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise ConflictError("A student with this roll number or email already exists.") from exc
+        err_msg = str(exc.orig).lower() if exc.orig else str(exc).lower()
+        if "roll_number" in err_msg or "username" in err_msg:
+            raise ConflictError("This roll number is already registered.") from exc
+        raise ConflictError("A student with this email already exists.") from exc
 
     return get_student_by_id(db, student.id)  # type: ignore[return-value]
 

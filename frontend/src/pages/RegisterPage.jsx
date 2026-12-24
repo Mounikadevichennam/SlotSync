@@ -6,7 +6,7 @@ import { getDashboardPath } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { PublicLayout } from '../layouts/PublicLayout'
-import { extractApiError } from '../services/api'
+import { extractApiError, normalizeRollNumber, TIME_SLOTS } from '../services/api'
 
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
@@ -14,7 +14,7 @@ const MAX_PHOTO_SIZE = 5 * 1024 * 1024
 export function RegisterPage() {
   usePageMeta({
     title: 'Student Registration',
-    description: 'Register for SlotSync to receive your assigned mess slot and unique QR pass.',
+    description: 'Register for SlotSync to select your time slot and receive your unique QR pass.',
   })
   const { isAuthenticated, user, registerStudent } = useAuth()
   const navigate = useNavigate()
@@ -23,7 +23,7 @@ export function RegisterPage() {
     full_name: '',
     roll_number: '',
     email: '',
-    academic_year: 'first_year',
+    time_slot: 'slot_1',
     password: '',
     confirm_password: '',
   })
@@ -74,7 +74,8 @@ export function RegisterPage() {
       setError('Full name must be at least 2 characters long.')
       return
     }
-    if (form.roll_number.trim().length < 2) {
+    const normalizedRoll = normalizeRollNumber(form.roll_number)
+    if (normalizedRoll.length < 2) {
       setError('Roll number must be at least 2 characters long.')
       return
     }
@@ -92,9 +93,9 @@ export function RegisterPage() {
       const result = await registerStudent(
         {
           full_name: form.full_name.trim(),
-          roll_number: form.roll_number.trim(),
+          roll_number: normalizedRoll,
           email: form.email.trim(),
-          academic_year: form.academic_year,
+          time_slot: form.time_slot,
           password: form.password,
         },
         photoFile
@@ -102,7 +103,7 @@ export function RegisterPage() {
       navigate('/student/dashboard', {
         replace: true,
         state: {
-          welcomeMessage: 'Registration complete! Your mess slot and QR pass have been issued.',
+          welcomeMessage: 'Registration complete! Your time slot and QR pass have been issued.',
           photoWarning: result.photoWarning || null,
         },
       })
@@ -120,7 +121,7 @@ export function RegisterPage() {
           <div className="border-b border-slate-100 pb-5">
             <h1 className="text-2xl font-bold text-navy-900">Student Registration</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Create your SlotSync account to receive your assigned mess entry slot and QR pass.
+              Create your SlotSync account, choose your time slot, and get your unique QR pass.
             </p>
           </div>
 
@@ -183,10 +184,13 @@ export function RegisterPage() {
                   type="text"
                   value={form.roll_number}
                   onChange={handleChange}
-                  placeholder="e.g. CS26-001"
+                  placeholder="e.g. 25B21A45C2"
                   className="input-field uppercase"
                   required
                 />
+                <p className="mt-1 text-xs text-slate-500">
+                  Each roll number can be registered only once.
+                </p>
               </div>
 
               <div>
@@ -206,19 +210,22 @@ export function RegisterPage() {
               </div>
 
               <div>
-                <label htmlFor="academic_year" className="mb-1.5 block text-sm font-medium text-navy-800">
-                  Academic Year <span className="text-red-500">*</span>
+                <label htmlFor="time_slot" className="mb-1.5 block text-sm font-medium text-navy-800">
+                  Time Slot <span className="text-red-500">*</span>
                 </label>
                 <select
-                  id="academic_year"
-                  name="academic_year"
-                  value={form.academic_year}
+                  id="time_slot"
+                  name="time_slot"
+                  value={form.time_slot}
                   onChange={handleChange}
                   className="input-field"
                   required
                 >
-                  <option value="first_year">First Year</option>
-                  <option value="second_year">Second Year</option>
+                  {TIME_SLOTS.map((slot) => (
+                    <option key={slot.value} value={slot.value}>
+                      {slot.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

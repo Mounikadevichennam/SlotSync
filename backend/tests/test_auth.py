@@ -10,7 +10,7 @@ def _register_student_payload(
     full_name: str = "Alice Sharma",
     roll_number: str = "26CS001",
     email: str = "alice@example.com",
-    academic_year: str = "first_year",
+    time_slot: str = "slot_1",
     photo_url: str | None = "https://example.com/alice.png",
     password: str = "StrongPassword1",
 ) -> dict:
@@ -18,7 +18,7 @@ def _register_student_payload(
         "full_name": full_name,
         "roll_number": roll_number,
         "email": email,
-        "academic_year": academic_year,
+        "time_slot": time_slot,
         "photo_url": photo_url,
         "password": password,
     }
@@ -29,7 +29,11 @@ def test_student_public_registration_creates_user_student_and_qr_pass(
 ) -> None:
     res = client.post(
         "/api/v1/auth/register",
-        json=_register_student_payload(roll_number="  26cs001  ", email="Alice@Example.com"),
+        json=_register_student_payload(
+            roll_number="  26cs001  ",
+            email="Alice@Example.com",
+            time_slot="slot_1",
+        ),
     )
     assert res.status_code == 201
     data = res.json()
@@ -42,8 +46,9 @@ def test_student_public_registration_creates_user_student_and_qr_pass(
 
     assert data["student"]["roll_number"] == "26CS001"
     assert data["student"]["email"] == "alice@example.com"
+    assert data["student"]["time_slot"] == "slot_1"
     assert data["student"]["assigned_slot"]["start_time"] == "12:00"
-    assert data["student"]["assigned_slot"]["end_time"] == "12:45"
+    assert data["student"]["assigned_slot"]["end_time"] == "12:30"
 
     assert data["qr_pass"]["student_id"] == data["student"]["id"]
     assert data["qr_pass"]["is_active"] is True
@@ -79,22 +84,22 @@ def test_public_registration_forbids_role_field(client: TestClient) -> None:
     assert client.post("/api/v1/auth/register", json=payload).status_code == 422
 
 
-def test_register_duplicate_roll_or_email_returns_409(client: TestClient) -> None:
+def test_register_duplicate_roll_returns_exact_409_message(client: TestClient) -> None:
     assert (
         client.post(
             "/api/v1/auth/register",
-            json=_register_student_payload(roll_number="26DUP01", email="dup1@example.com"),
+            json=_register_student_payload(roll_number="25B21A45C2", email="dup1@example.com"),
         ).status_code
         == 201
     )
-    # Duplicate roll number
-    assert (
-        client.post(
-            "/api/v1/auth/register",
-            json=_register_student_payload(roll_number="26dup01", email="dup2@example.com"),
-        ).status_code
-        == 409
+    # Duplicate roll number (case-insensitive + trimmed)
+    dup_roll = client.post(
+        "/api/v1/auth/register",
+        json=_register_student_payload(roll_number="  25b21a45c2  ", email="dup2@example.com"),
     )
+    assert dup_roll.status_code == 409
+    assert dup_roll.json()["detail"] == "This roll number is already registered."
+
     # Duplicate email
     assert (
         client.post(
@@ -121,7 +126,6 @@ def test_student_login_invalid_credentials_and_inactive(
         == 401
     )
 
-    # Admin deactivates student account.
     admin = create_user(db_session, username="adm_auth", role=UserRole.ADMIN)
     student_id = client.get(
         "/api/v1/students",
@@ -153,7 +157,6 @@ def test_rbac_blocks_students_from_admin_and_scanner_routes(
     student_headers = {"Authorization": f"Bearer {reg['access_token']}"}
     scanner = create_user(db_session, username="scan_rbac", role=UserRole.SCANNER)
 
-    # Student blocked from admin & scanner APIs.
     assert client.get("/api/v1/admin/stats", headers=student_headers).status_code == 403
     assert client.get("/api/v1/admin/users", headers=student_headers).status_code == 403
     assert (
@@ -174,7 +177,6 @@ def test_rbac_blocks_students_from_admin_and_scanner_routes(
     )
     assert client.get("/api/v1/entries/logs", headers=student_headers).status_code == 403
 
-    # Scanner blocked from admin APIs.
     assert client.get("/api/v1/admin/stats", headers=auth_headers(scanner)).status_code == 403
     assert (
         client.post(

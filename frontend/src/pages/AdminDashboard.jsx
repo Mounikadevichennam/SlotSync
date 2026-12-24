@@ -25,9 +25,10 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { adminService } from '../services/adminService'
 import {
   extractApiError,
-  formatAcademicYear,
   formatIstTimestamp,
+  formatTimeSlot,
   resolveAssetUrl,
+  TIME_SLOTS,
 } from '../services/api'
 import { studentService } from '../services/studentService'
 
@@ -57,12 +58,12 @@ export function AdminDashboard() {
 
   // Student filters
   const [studentSearch, setStudentSearch] = useState('')
-  const [studentYear, setStudentYear] = useState('')
+  const [studentSlot, setStudentSlot] = useState('')
   const [studentStatus, setStudentStatus] = useState('')
 
   // Entry filters
   const [entryStatus, setEntryStatus] = useState('')
-  const [entryYear, setEntryYear] = useState('')
+  const [entrySlot, setEntrySlot] = useState('')
   const [entryRoll, setEntryRoll] = useState('')
   const [entryDateFrom, setEntryDateFrom] = useState('')
   const [entryDateTo, setEntryDateTo] = useState('')
@@ -70,7 +71,7 @@ export function AdminDashboard() {
   // Modals
   const [viewStudent, setViewStudent] = useState(null)
   const [editStudent, setEditStudent] = useState(null)
-  const [editForm, setEditForm] = useState({ full_name: '', email: '', academic_year: 'first_year' })
+  const [editForm, setEditForm] = useState({ full_name: '', email: '', time_slot: 'slot_1' })
   const [editModalError, setEditModalError] = useState('')
   const [savingStudent, setSavingStudent] = useState(false)
 
@@ -87,12 +88,12 @@ export function AdminDashboard() {
   const loadStudents = useCallback(async () => {
     const data = await studentService.listStudents({
       search: studentSearch.trim() || undefined,
-      academic_year: studentYear || undefined,
+      time_slot: studentSlot || undefined,
       is_active: studentStatus === '' ? undefined : studentStatus === 'true',
       limit: 100,
     })
     setStudents(data)
-  }, [studentSearch, studentYear, studentStatus])
+  }, [studentSearch, studentSlot, studentStatus])
 
   const loadScanners = useCallback(async () => {
     const data = await adminService.listUsers({ role: 'scanner', limit: 100 })
@@ -102,14 +103,14 @@ export function AdminDashboard() {
   const loadEntries = useCallback(async () => {
     const data = await adminService.getEntries({
       scan_status: entryStatus || undefined,
-      academic_year: entryYear || undefined,
+      time_slot: entrySlot || undefined,
       roll_number: entryRoll.trim() || undefined,
       date_from: entryDateFrom || undefined,
       date_to: entryDateTo || undefined,
       limit: 100,
     })
     setEntries(data)
-  }, [entryStatus, entryYear, entryRoll, entryDateFrom, entryDateTo])
+  }, [entryStatus, entrySlot, entryRoll, entryDateFrom, entryDateTo])
 
   const loadAll = useCallback(async () => {
     setLoading(true)
@@ -153,7 +154,7 @@ export function AdminDashboard() {
     setEditForm({
       full_name: student.full_name,
       email: student.email,
-      academic_year: student.academic_year,
+      time_slot: student.time_slot,
     })
     setEditModalError('')
   }
@@ -168,7 +169,7 @@ export function AdminDashboard() {
       await studentService.updateStudent(editStudent.id, {
         full_name: editForm.full_name.trim(),
         email: editForm.email.trim(),
-        academic_year: editForm.academic_year,
+        time_slot: editForm.time_slot,
       })
       setEditStudent(null)
       setSuccess('Student details updated successfully.')
@@ -274,7 +275,7 @@ export function AdminDashboard() {
                   <StatCard
                     label="Total Students"
                     value={stats.total_students}
-                    helper={`1st Yr: ${stats.first_year_students} • 2nd Yr: ${stats.second_year_students}`}
+                    helper={`S1: ${stats.slot_1_students} • S2: ${stats.slot_2_students} • S3: ${stats.slot_3_students}`}
                     icon={Users}
                     tone="navy"
                   />
@@ -398,13 +399,16 @@ export function AdminDashboard() {
                       />
                     </div>
                     <select
-                      value={studentYear}
-                      onChange={(e) => setStudentYear(e.target.value)}
+                      value={studentSlot}
+                      onChange={(e) => setStudentSlot(e.target.value)}
                       className="input-field sm:col-span-3"
                     >
-                      <option value="">All Years</option>
-                      <option value="first_year">First Year</option>
-                      <option value="second_year">Second Year</option>
+                      <option value="">All Time Slots</option>
+                      {TIME_SLOTS.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))}
                     </select>
                     <select
                       value={studentStatus}
@@ -432,7 +436,7 @@ export function AdminDashboard() {
                         <tr>
                           <th className="px-6 py-3">Student</th>
                           <th className="px-6 py-3">Roll No</th>
-                          <th className="px-6 py-3">Year / Slot</th>
+                          <th className="px-6 py-3">Time Slot</th>
                           <th className="px-6 py-3">Status</th>
                           <th className="px-6 py-3 text-right">Actions</th>
                         </tr>
@@ -468,11 +472,8 @@ export function AdminDashboard() {
                                 {stu.roll_number}
                               </td>
                               <td className="whitespace-nowrap px-6 py-3.5">
-                                <p className="text-navy-900">
-                                  {formatAcademicYear(stu.academic_year)}
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                  {stu.assigned_slot.display_window}
+                                <p className="font-medium text-navy-900">
+                                  {formatTimeSlot(stu.time_slot)}
                                 </p>
                               </td>
                               <td className="whitespace-nowrap px-6 py-3.5">
@@ -609,13 +610,16 @@ export function AdminDashboard() {
                       <option value="rejected">Rejected</option>
                     </select>
                     <select
-                      value={entryYear}
-                      onChange={(e) => setEntryYear(e.target.value)}
+                      value={entrySlot}
+                      onChange={(e) => setEntrySlot(e.target.value)}
                       className="input-field"
                     >
-                      <option value="">All Years</option>
-                      <option value="first_year">First Year</option>
-                      <option value="second_year">Second Year</option>
+                      <option value="">All Time Slots</option>
+                      {TIME_SLOTS.map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="text"
@@ -655,7 +659,7 @@ export function AdminDashboard() {
                         <tr>
                           <th className="px-6 py-3">Timestamp (IST)</th>
                           <th className="px-6 py-3">Student</th>
-                          <th className="px-6 py-3">Year</th>
+                          <th className="px-6 py-3">Time Slot</th>
                           <th className="px-6 py-3">Scanner</th>
                           <th className="px-6 py-3">Status</th>
                           <th className="px-6 py-3">Rejection Reason</th>
@@ -674,7 +678,7 @@ export function AdminDashboard() {
                               <p className="text-xs text-slate-500">{log.roll_number || '—'}</p>
                             </td>
                             <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">
-                              {formatAcademicYear(log.academic_year)}
+                              {formatTimeSlot(log.time_slot)}
                             </td>
                             <td className="whitespace-nowrap px-6 py-3.5 text-slate-500">
                               #{log.scanner_id}
@@ -729,15 +733,15 @@ export function AdminDashboard() {
                 <dd className="font-semibold text-navy-900">{viewStudent.roll_number}</dd>
               </div>
               <div className="flex justify-between py-2.5">
-                <dt className="text-slate-500">Academic Year</dt>
+                <dt className="text-slate-500">Time Slot</dt>
                 <dd className="font-medium text-navy-900">
-                  {formatAcademicYear(viewStudent.academic_year)}
+                  {formatTimeSlot(viewStudent.time_slot)}
                 </dd>
               </div>
               <div className="flex justify-between py-2.5">
-                <dt className="text-slate-500">Assigned Slot</dt>
+                <dt className="text-slate-500">Entry Window</dt>
                 <dd className="font-medium text-navy-900">
-                  {viewStudent.assigned_slot.display_window}
+                  {viewStudent.assigned_slot.display_window} (IST)
                 </dd>
               </div>
               <div className="flex justify-between py-2.5">
@@ -797,17 +801,20 @@ export function AdminDashboard() {
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-navy-800">
-                Academic Year
+                Time Slot
               </label>
               <select
-                value={editForm.academic_year}
+                value={editForm.time_slot}
                 onChange={(e) =>
-                  setEditForm((prev) => ({ ...prev, academic_year: e.target.value }))
+                  setEditForm((prev) => ({ ...prev, time_slot: e.target.value }))
                 }
                 className="input-field"
               >
-                <option value="first_year">First Year (12:00 PM – 12:45 PM IST)</option>
-                <option value="second_year">Second Year (12:45 PM – 1:30 PM IST)</option>
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot.value} value={slot.value}>
+                    {slot.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">

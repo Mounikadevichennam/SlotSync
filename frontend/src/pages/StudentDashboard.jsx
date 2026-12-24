@@ -23,8 +23,8 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { DashboardLayout } from '../layouts/DashboardLayout'
 import {
   extractApiError,
-  formatAcademicYear,
   formatIstTimestamp,
+  formatTimeSlot,
   resolveAssetUrl,
 } from '../services/api'
 import { entryService } from '../services/entryService'
@@ -136,7 +136,7 @@ export function StudentDashboard() {
     setSuccess('')
     setSavingProfile(true)
     try {
-      // Only permitted fields are sent; roll_number, academic_year, assigned_slot are never included.
+      // Only permitted fields are sent; roll_number, time_slot, assigned_slot are never included.
       const updated = await studentService.updateMyProfile({
         full_name: editForm.full_name.trim(),
         email: editForm.email.trim(),
@@ -188,7 +188,7 @@ export function StudentDashboard() {
   const latestLog = logs[0] || null
   const isMySlotActive =
     Boolean(slotStatus?.current_active_slot) &&
-    slotStatus.current_active_slot.academic_year === profile?.academic_year
+    slotStatus.current_active_slot.time_slot === profile?.time_slot
 
   return (
     <DashboardLayout
@@ -233,9 +233,9 @@ export function StudentDashboard() {
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <StatCard
-                    label="Assigned Mess Slot"
+                    label="Selected Time Slot"
                     value={profile.assigned_slot.display_window}
-                    helper={isMySlotActive ? 'Your slot is open right now' : formatAcademicYear(profile.academic_year)}
+                    helper={isMySlotActive ? 'Your slot is open right now' : 'Daily entry window (IST)'}
                     icon={Clock}
                     tone={isMySlotActive ? 'green' : 'navy'}
                   />
@@ -289,18 +289,18 @@ export function StudentDashboard() {
                     <div className="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2">
                       <div className="rounded-lg bg-slate-50 p-3.5">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                          Academic Year
+                          Roll Number
                         </p>
                         <p className="mt-1 text-sm font-semibold text-navy-900">
-                          {formatAcademicYear(profile.academic_year)}
+                          {profile.roll_number}
                         </p>
                       </div>
                       <div className="rounded-lg bg-slate-50 p-3.5">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                          Assigned Mess Slot
+                          Time Slot
                         </p>
                         <p className="mt-1 text-sm font-semibold text-navy-900">
-                          {profile.assigned_slot.display_window}
+                          {formatTimeSlot(profile.time_slot)}
                         </p>
                       </div>
                     </div>
@@ -474,8 +474,7 @@ export function StudentDashboard() {
                 <div className="card p-6 lg:col-span-8">
                   <h2 className="text-base font-semibold text-navy-900">Edit Profile Details</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    You may update your name and email. Roll number, academic year, and assigned
-                    slot are locked.
+                    You may update your name and email. Roll number and selected time slot are locked.
                   </p>
 
                   <form onSubmit={handleProfileSave} className="mt-5 space-y-4">
@@ -535,11 +534,11 @@ export function StudentDashboard() {
                       <div>
                         <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-600">
                           <Lock className="h-3.5 w-3.5" />
-                          Academic Year (Read-only)
+                          Time Slot (Read-only)
                         </label>
                         <input
                           type="text"
-                          value={formatAcademicYear(profile.academic_year)}
+                          value={formatTimeSlot(profile.time_slot)}
                           disabled
                           className="input-field"
                         />
@@ -548,11 +547,11 @@ export function StudentDashboard() {
                       <div className="sm:col-span-2">
                         <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-600">
                           <Lock className="h-3.5 w-3.5" />
-                          Assigned Mess Slot (Read-only)
+                          Assigned Entry Window (Read-only)
                         </label>
                         <input
                           type="text"
-                          value={profile.assigned_slot.display_window}
+                          value={`${profile.assigned_slot.display_window} (IST)`}
                           disabled
                           className="input-field"
                         />

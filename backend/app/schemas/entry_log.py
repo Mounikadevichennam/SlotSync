@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.entry_log import ScanStatus
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 from app.schemas.slots import SlotInfo
 from app.schemas.student import StudentRead
 
@@ -31,7 +31,7 @@ class EntryLogRead(BaseModel):
     student_id: int | None
     student_name: str | None = None
     roll_number: str | None = None
-    academic_year: AcademicYear | None = None
+    time_slot: TimeSlot | None = None
     qr_token: str
     scan_status: ScanStatus
     rejection_reason: str | None
@@ -46,7 +46,7 @@ class EntryScanResponse(BaseModel):
     message: str
     student_name: str | None = None
     roll_number: str | None = None
-    academic_year: AcademicYear | None = None
+    time_slot: TimeSlot | None = None
     assigned_slot: SlotInfo | None = None
     log: EntryLogRead
     student: StudentRead | None = None

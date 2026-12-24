@@ -57,8 +57,8 @@ def create_app() -> FastAPI:
         title=settings.APP_NAME,
         description=(
             "Backend API for **SlotSync** — student QR pass issuance and time-slot entry "
-            "verification using fixed `Asia/Kolkata` slots "
-            "(First Year: 12:00 PM–12:45 PM, Second Year: 12:45 PM–1:30 PM)."
+            "verification using 3 fixed `Asia/Kolkata` slots "
+            "(12:00 PM–12:30 PM, 12:30 PM–1:00 PM, 1:00 PM–1:30 PM)."
         ),
         version="1.0.0",
         debug=settings.DEBUG,

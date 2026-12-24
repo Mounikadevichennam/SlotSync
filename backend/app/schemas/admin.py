@@ -8,8 +8,9 @@ class AdminStatsResponse(BaseModel):
 
     total_students: int
     active_students: int
-    first_year_students: int
-    second_year_students: int
+    slot_1_students: int
+    slot_2_students: int
+    slot_3_students: int
     total_scanners: int
     total_scans: int
     successful_scans: int

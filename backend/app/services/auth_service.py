@@ -50,13 +50,13 @@ def register_student(db: Session, payload: StudentRegister) -> tuple[User, Stude
     """
     normalized_username = _normalize_username(payload.roll_number)
     if get_user_by_username(db, normalized_username) is not None:
-        raise ConflictError("An account with this roll number already exists.")
+        raise ConflictError("This roll number is already registered.")
 
     existing_roll = db.execute(
         select(Student.id).where(Student.roll_number == payload.roll_number)
     ).scalar_one_or_none()
     if existing_roll is not None:
-        raise ConflictError("A student with this roll number already exists.")
+        raise ConflictError("This roll number is already registered.")
 
     existing_email = db.execute(
         select(Student.id).where(Student.email == payload.email)
@@ -78,7 +78,7 @@ def register_student(db: Session, payload: StudentRegister) -> tuple[User, Stude
             full_name=payload.full_name,
             roll_number=payload.roll_number,
             email=payload.email,
-            academic_year=payload.academic_year,
+            time_slot=payload.time_slot,
             photo_url=payload.photo_url,
         )
         db.add(student)
@@ -93,9 +93,10 @@ def register_student(db: Session, payload: StudentRegister) -> tuple[User, Stude
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise ConflictError(
-            "A student with this roll number or email already exists."
-        ) from exc
+        err_msg = str(exc.orig).lower() if exc.orig else str(exc).lower()
+        if "email" in err_msg:
+            raise ConflictError("A student with this email already exists.") from exc
+        raise ConflictError("This roll number is already registered.") from exc
 
     db.refresh(user)
     db.refresh(student)

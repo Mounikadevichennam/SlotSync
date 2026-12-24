@@ -19,8 +19,8 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { DashboardLayout } from '../layouts/DashboardLayout'
 import {
   extractApiError,
-  formatAcademicYear,
   formatIstTimestamp,
+  formatTimeSlot,
   resolveAssetUrl,
 } from '../services/api'
 import { entryService } from '../services/entryService'
@@ -285,10 +285,7 @@ export function ScannerDashboard() {
                         </div>
                       </div>
                       <p className="mt-2.5 text-xs text-navy-700">
-                        {formatAcademicYear(scanResult.academic_year)}
-                        {scanResult.assigned_slot?.display_window
-                          ? ` • ${scanResult.assigned_slot.display_window}`
-                          : ''}
+                        Time Slot: {formatTimeSlot(scanResult.time_slot)}
                       </p>
                       {scanResult.log?.scanned_at && (
                         <p className="mt-1 text-[11px] text-slate-600">
@@ -300,35 +297,51 @@ export function ScannerDashboard() {
                 </div>
               )}
 
-              {scanResult && scanResult.status === 'rejected' && (
-                <div
-                  role="alert"
-                  className="rounded-xl border-2 border-red-400 bg-red-50 p-5 shadow-sm"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold uppercase tracking-wider text-red-700">
-                        Entry Rejected
-                      </p>
-                      <p className="mt-1.5 text-sm font-semibold text-red-900">
-                        {scanResult.log?.rejection_reason || scanResult.message}
-                      </p>
-                      {(scanResult.student_name || scanResult.roll_number) && (
-                        <p className="mt-2 text-xs text-red-800">
-                          {scanResult.student_name || 'Unknown student'}
-                          {scanResult.roll_number ? ` (${scanResult.roll_number})` : ''}
+              {scanResult && scanResult.status === 'rejected' && (() => {
+                const reason = scanResult.log?.rejection_reason || scanResult.message || ''
+                const isWrongSlot = reason.toLowerCase().includes('wrong time slot')
+                return (
+                  <div
+                    role="alert"
+                    className="rounded-xl border-2 border-red-400 bg-red-50 p-5 shadow-sm"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-red-600" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold uppercase tracking-wider text-red-700">
+                          {isWrongSlot ? 'INVALID — Wrong Time Slot' : 'INVALID — Entry Rejected'}
                         </p>
-                      )}
-                      {scanResult.log?.scanned_at && (
-                        <p className="mt-1 text-[11px] text-red-700/80">
-                          Logged at {formatIstTimestamp(scanResult.log.scanned_at)}
-                        </p>
-                      )}
+                        <p className="mt-1.5 text-sm font-semibold text-red-900">{reason}</p>
+                        {isWrongSlot && scanResult.assigned_slot && (
+                          <div className="mt-2.5 rounded-lg border border-red-200 bg-white/80 px-3 py-2 text-xs text-red-900">
+                            <p>
+                              <span className="font-semibold">Booked Slot:</span>{' '}
+                              {scanResult.assigned_slot.display_window}
+                            </p>
+                            {scanResult.log?.scanned_at && (
+                              <p className="mt-0.5">
+                                <span className="font-semibold">Current Time (IST):</span>{' '}
+                                {formatIstTimestamp(scanResult.log.scanned_at)}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {(scanResult.student_name || scanResult.roll_number) && (
+                          <p className="mt-2 text-xs text-red-800">
+                            {scanResult.student_name || 'Unknown student'}
+                            {scanResult.roll_number ? ` (${scanResult.roll_number})` : ''}
+                          </p>
+                        )}
+                        {scanResult.log?.scanned_at && !isWrongSlot && (
+                          <p className="mt-1 text-[11px] text-red-700/80">
+                            Logged at {formatIstTimestamp(scanResult.log.scanned_at)}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )
+              })()}
             </div>
 
             {/* Recent Scan History */}
@@ -416,7 +429,7 @@ export function ScannerDashboard() {
                     <tr>
                       <th className="px-6 py-3">Timestamp (IST)</th>
                       <th className="px-6 py-3">Student</th>
-                      <th className="px-6 py-3">Year</th>
+                      <th className="px-6 py-3">Time Slot</th>
                       <th className="px-6 py-3">Status</th>
                       <th className="px-6 py-3">Reason</th>
                     </tr>
@@ -432,7 +445,7 @@ export function ScannerDashboard() {
                           <p className="text-xs text-slate-500">{log.roll_number || '—'}</p>
                         </td>
                         <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">
-                          {formatAcademicYear(log.academic_year)}
+                          {formatTimeSlot(log.time_slot)}
                         </td>
                         <td className="whitespace-nowrap px-6 py-3.5">
                           <StatusBadge status={log.scan_status} />

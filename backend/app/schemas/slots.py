@@ -1,12 +1,12 @@
 from pydantic import BaseModel
 
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 
 
 class SlotInfo(BaseModel):
     """Fixed daily entry slot details in Asia/Kolkata timezone."""
 
-    academic_year: AcademicYear
+    time_slot: TimeSlot
     label: str
     start_time: str
     end_time: str

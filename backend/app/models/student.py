@@ -13,11 +13,12 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class AcademicYear(str, Enum):
-    """Supported student academic years."""
+class TimeSlot(str, Enum):
+    """Supported fixed daily entry time slots (Asia/Kolkata)."""
 
-    FIRST_YEAR = "first_year"
-    SECOND_YEAR = "second_year"
+    SLOT_1 = "slot_1"  # 12:00 PM – 12:30 PM IST
+    SLOT_2 = "slot_2"  # 12:30 PM – 1:00 PM IST
+    SLOT_3 = "slot_3"  # 1:00 PM – 1:30 PM IST
 
 
 class Student(Base):
@@ -35,10 +36,10 @@ class Student(Base):
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     roll_number: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
-    academic_year: Mapped[AcademicYear] = mapped_column(
+    time_slot: Mapped[TimeSlot] = mapped_column(
         SAEnum(
-            AcademicYear,
-            name="academic_year",
+            TimeSlot,
+            name="time_slot",
             values_callable=lambda obj: [e.value for e in obj],
         ),
         index=True,
@@ -76,12 +77,12 @@ class Student(Base):
 
     @property
     def assigned_slot(self) -> dict[str, str]:
-        """Return the fixed entry slot automatically derived from academic_year."""
-        from app.utils.slots import get_slot_for_academic_year
+        """Return the fixed entry slot details for the student's selected time_slot."""
+        from app.utils.slots import get_slot_definition
 
-        slot = get_slot_for_academic_year(self.academic_year)
+        slot = get_slot_definition(self.time_slot)
         return {
-            "academic_year": slot.academic_year.value,
+            "time_slot": slot.time_slot.value,
             "label": slot.label,
             "start_time": slot.start_time.strftime("%H:%M"),
             "end_time": slot.end_time.strftime("%H:%M"),

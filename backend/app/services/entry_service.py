@@ -5,14 +5,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.entry_log import EntryLog, ScanStatus
-from app.models.student import AcademicYear, Student
+from app.models.student import Student, TimeSlot
 from app.models.user import User
 from app.schemas.entry_log import EntryLogRead
 from app.services import qr_pass_service
 from app.utils.slots import (
     SLOT_TIMEZONE,
     get_ist_day_bounds_utc,
-    get_slot_for_academic_year,
+    get_slot_definition,
     is_within_slot,
     to_ist,
 )
@@ -26,7 +26,7 @@ def serialize_entry_log(log: EntryLog) -> EntryLogRead:
         student_id=log.student_id,
         student_name=student.full_name if student is not None else None,
         roll_number=student.roll_number if student is not None else None,
-        academic_year=student.academic_year if student is not None else None,
+        time_slot=student.time_slot if student is not None else None,
         qr_token=log.qr_token,
         scan_status=log.scan_status,
         rejection_reason=log.rejection_reason,
@@ -62,7 +62,7 @@ def process_scan(
     *,
     now: datetime | None = None,
 ) -> tuple[EntryLog, Student | None, str]:
-    """Verify a QR pass against DB, slot time (Asia/Kolkata), and duplicate check-ins atomically.
+    """Verify a QR pass against DB, selected time slot (Asia/Kolkata), and duplicates atomically.
 
     Concurrent scans for the same student are serialized on PostgreSQL via row-level locking
     (SELECT ... FOR UPDATE on the Student row) inside a single transaction.
@@ -98,12 +98,12 @@ def process_scan(
             rejection_reason = "QR pass is inactive or revoked."
         elif linked_user is None or not linked_user.is_active:
             rejection_reason = "Student account is inactive."
-        elif not is_within_slot(student.academic_year, server_now):
-            slot = get_slot_for_academic_year(student.academic_year)
+        elif not is_within_slot(student.time_slot, server_now):
+            slot = get_slot_definition(student.time_slot)
             ist_str = to_ist(server_now).strftime("%I:%M %p IST")
             rejection_reason = (
-                f"Outside assigned entry slot ({slot.label}: {slot.display_window}). "
-                f"Current server time: {ist_str}."
+                f"Wrong time slot. Booked slot: {slot.display_window}. "
+                f"Current time: {ist_str}."
             )
         elif has_successful_checkin_today(db, student.id, server_now):
             rejection_reason = "Duplicate entry: student has already checked in today."
@@ -144,7 +144,6 @@ def process_scan(
 
     if student is not None:
         db.refresh(student)
-        # Ensure relationship is populated for response serialization.
         _ = student.user
 
     message = (
@@ -160,7 +159,7 @@ def list_entry_logs(
     scan_status: ScanStatus | None = None,
     student_id: int | None = None,
     scanner_id: int | None = None,
-    academic_year: AcademicYear | None = None,
+    time_slot: TimeSlot | None = None,
     roll_number: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
@@ -170,10 +169,10 @@ def list_entry_logs(
     """List entry audit logs with optional filters (IST dates) and pagination, newest first."""
     stmt = select(EntryLog).options(joinedload(EntryLog.student))
 
-    if academic_year is not None or roll_number is not None:
+    if time_slot is not None or roll_number is not None:
         stmt = stmt.join(EntryLog.student)
-        if academic_year is not None:
-            stmt = stmt.where(Student.academic_year == academic_year)
+        if time_slot is not None:
+            stmt = stmt.where(Student.time_slot == time_slot)
         if roll_number is not None:
             stmt = stmt.where(Student.roll_number == roll_number.strip().upper())
 

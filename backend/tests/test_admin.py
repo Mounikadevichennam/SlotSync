@@ -13,17 +13,14 @@ def test_admin_creates_scanner_and_views_stats_and_history(
 ) -> None:
     admin = create_user(db_session, username="root_admin", role=UserRole.ADMIN)
 
-    # Admin creates a scanner account.
     scan_acc_res = client.post(
         "/api/v1/admin/scanners",
         headers=auth_headers(admin),
         json={"username": "gate_1", "password": "ScannerPassword1"},
     )
     assert scan_acc_res.status_code == 201
-    scanner_data = scan_acc_res.json()
-    assert scanner_data["role"] == "scanner"
+    assert scan_acc_res.json()["role"] == "scanner"
 
-    # Scanner logs in via /api/v1/auth/login.
     login_res = client.post(
         "/api/v1/auth/login",
         json={"username": "gate_1", "password": "ScannerPassword1"},
@@ -31,7 +28,6 @@ def test_admin_creates_scanner_and_views_stats_and_history(
     assert login_res.status_code == 200
     assert login_res.json()["user"]["role"] == "scanner"
 
-    # Admin creates a student account + profile + QR pass in one call.
     stu_res = client.post(
         "/api/v1/admin/students",
         headers=auth_headers(admin),
@@ -39,7 +35,7 @@ def test_admin_creates_scanner_and_views_stats_and_history(
             "full_name": "Kiran Patel",
             "roll_number": "26B21A4301",
             "email": "kiran@example.com",
-            "academic_year": "first_year",
+            "time_slot": "slot_1",
             "password": "StrongPassword1",
         },
     )
@@ -66,15 +62,15 @@ def test_admin_creates_scanner_and_views_stats_and_history(
     stats = stats_res.json()
     assert stats["total_students"] == 1
     assert stats["active_students"] == 1
-    assert stats["first_year_students"] == 1
-    assert stats["second_year_students"] == 0
+    assert stats["slot_1_students"] == 1
+    assert stats["slot_2_students"] == 0
+    assert stats["slot_3_students"] == 0
     assert stats["total_scanners"] == 2
     assert stats["total_scans"] == 2
     assert stats["successful_scans"] == 1
     assert stats["rejected_scans"] == 1
     assert stats["timezone"] == "Asia/Kolkata"
 
-    # Admin filters entry history.
     hist_res = client.get(
         "/api/v1/admin/entries",
         params={"scan_status": "rejected"},

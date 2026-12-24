@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.database.session import get_db
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 from app.models.user import User, UserRole
 from app.schemas.auth import UserStatusUpdate
 from app.schemas.student import StudentCreate, StudentRead, StudentSelfUpdate, StudentUpdate
@@ -37,7 +37,7 @@ def update_my_student_profile(
 ) -> StudentRead:
     """Update only `full_name`, `email`, or `photo_url`.
 
-    `roll_number`, `academic_year`, and `assigned_slot` cannot be modified by students.
+    `roll_number`, `time_slot`, and `assigned_slot` cannot be modified by students.
     """
     try:
         student = student_service.update_student_self(db, current_user.id, payload)
@@ -93,7 +93,7 @@ def create_student(
 
 @router.get("", response_model=list[StudentRead], summary="List and filter students (Admin)")
 def list_students(
-    academic_year: AcademicYear | None = None,
+    time_slot: TimeSlot | None = None,
     is_active: bool | None = None,
     search: str | None = None,
     skip: int = Query(default=0, ge=0),
@@ -101,10 +101,10 @@ def list_students(
     _admin: User = Depends(require_roles(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ) -> list[StudentRead]:
-    """List students with optional academic year, active status, search, and pagination."""
+    """List students with optional time slot, active status, search, and pagination."""
     students = student_service.list_students(
         db,
-        academic_year=academic_year,
+        time_slot=time_slot,
         is_active=is_active,
         search=search,
         skip=skip,

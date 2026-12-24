@@ -1,11 +1,11 @@
 from datetime import datetime
 import re
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.models.student import AcademicYear
+from app.models.student import TimeSlot
 from app.schemas.slots import SlotInfo
-from app.utils.validators import normalize_roll_number, validate_roll_number_for_academic_year
+from app.utils.validators import normalize_roll_number
 
 ROLL_NUMBER_PATTERN = re.compile(r"^[A-Za-z0-9._/-]+$")
 
@@ -29,7 +29,7 @@ class StudentCreate(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=150)
     roll_number: str = Field(..., min_length=2, max_length=50)
     email: EmailStr
-    academic_year: AcademicYear
+    time_slot: TimeSlot
     photo_url: str | None = Field(default=None, max_length=500)
 
     @field_validator("full_name")
@@ -42,18 +42,11 @@ class StudentCreate(BaseModel):
 
     @field_validator("roll_number")
     @classmethod
-    def normalize_roll_number(cls, value: str) -> str:
+    def clean_roll_number(cls, value: str) -> str:
         cleaned = normalize_roll_number(value)
         if len(cleaned) < 2 or not ROLL_NUMBER_PATTERN.match(cleaned):
             raise ValueError("Invalid roll number format.")
         return cleaned
-
-    @model_validator(mode="after")
-    def validate_roll_prefix(self) -> "StudentCreate":
-        self.roll_number = validate_roll_number_for_academic_year(
-            self.roll_number, self.academic_year
-        )
-        return self
 
     @field_validator("email")
     @classmethod
@@ -69,7 +62,7 @@ class StudentCreate(BaseModel):
 class StudentSelfUpdate(BaseModel):
     """Permitted profile fields a student may update.
 
-    roll_number, academic_year, and assigned_slot are forbidden to prevent tampering.
+    roll_number, time_slot, and assigned_slot are forbidden to prevent tampering.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -107,7 +100,7 @@ class StudentUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=150)
     roll_number: str | None = Field(default=None, min_length=2, max_length=50)
     email: EmailStr | None = None
-    academic_year: AcademicYear | None = None
+    time_slot: TimeSlot | None = None
     photo_url: str | None = Field(default=None, max_length=500)
 
     @field_validator("full_name")
@@ -122,7 +115,7 @@ class StudentUpdate(BaseModel):
 
     @field_validator("roll_number")
     @classmethod
-    def normalize_optional_roll_number(cls, value: str | None) -> str | None:
+    def clean_optional_roll_number(cls, value: str | None) -> str | None:
         if value is None:
             return None
         cleaned = normalize_roll_number(value)
@@ -144,7 +137,7 @@ class StudentUpdate(BaseModel):
 
 
 class StudentRead(BaseModel):
-    """Public student profile representation including automatically assigned slot."""
+    """Public student profile representation including selected entry slot."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -153,7 +146,7 @@ class StudentRead(BaseModel):
     full_name: str
     roll_number: str
     email: EmailStr
-    academic_year: AcademicYear
+    time_slot: TimeSlot
     assigned_slot: SlotInfo
     photo_url: str | None
     is_active: bool

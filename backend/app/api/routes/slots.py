@@ -13,7 +13,7 @@ router = APIRouter(prefix="/slots", tags=["Slots"])
 
 def _to_slot_info(slot_def) -> SlotInfo:
     return SlotInfo(
-        academic_year=slot_def.academic_year,
+        time_slot=slot_def.time_slot,
         label=slot_def.label,
         start_time=slot_def.start_time.strftime("%H:%M"),
         end_time=slot_def.end_time.strftime("%H:%M"),
@@ -28,7 +28,7 @@ def _to_slot_info(slot_def) -> SlotInfo:
     summary="Get fixed entry slot schedule and current IST server time",
 )
 def get_slots_status() -> SlotsStatusResponse:
-    """Return the fixed daily entry slots in Asia/Kolkata timezone and active slot status."""
+    """Return the 3 fixed daily entry slots in Asia/Kolkata timezone and active slot status."""
     active = get_current_active_slot()
     return SlotsStatusResponse(
         timezone=SLOT_TIMEZONE_NAME,
