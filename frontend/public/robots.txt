@@ -1,0 +1,11 @@
+# Replace YOUR_PRODUCTION_DOMAIN with your deployed HTTPS domain before launch.
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Disallow: /student/
+Disallow: /scanner/
+Disallow: /admin/
+Disallow: /unauthorized
+
+Sitemap: https://YOUR_PRODUCTION_DOMAIN/sitemap.xml
