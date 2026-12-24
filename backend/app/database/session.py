@@ -3,7 +3,7 @@ from collections.abc import Generator
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import settings
+from app.core.config import normalize_database_url, settings
 
 _engine: Engine | None = None
 _session_local: sessionmaker[Session] | None = None
@@ -13,12 +13,13 @@ def get_engine() -> Engine:
     """Create and cache the SQLAlchemy engine lazily when first needed."""
     global _engine
     if _engine is None:
-        if not settings.DATABASE_URL:
+        database_url = normalize_database_url(settings.DATABASE_URL)
+        if not database_url:
             raise RuntimeError(
                 "DATABASE_URL is not configured. Set it in your environment or backend/.env."
             )
         _engine = create_engine(
-            settings.DATABASE_URL,
+            database_url,
             pool_pre_ping=True,
         )
     return _engine

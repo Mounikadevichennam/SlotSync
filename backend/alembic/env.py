@@ -1,4 +1,5 @@
 from logging.config import fileConfig
+import os
 from pathlib import Path
 import sys
 
@@ -10,7 +11,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import settings
+from app.core.config import normalize_database_url, settings
 from app.models import Base  # noqa: F401 - registers all ORM models on metadata
 
 config = context.config
@@ -18,14 +19,17 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-if not settings.DATABASE_URL:
+raw_database_url = os.getenv("DATABASE_URL") or settings.DATABASE_URL
+database_url = normalize_database_url(raw_database_url)
+
+if not database_url:
     raise RuntimeError(
         "DATABASE_URL is not set. Configure it in your environment or backend/.env "
         "before running Alembic migrations."
     )
 
 # Escape '%' so URL-encoded credentials work with Alembic's configparser interpolation.
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 
