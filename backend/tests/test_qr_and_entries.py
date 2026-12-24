@@ -27,7 +27,7 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
         "/api/v1/auth/register",
         json={
             "full_name": "Meera Nair",
-            "roll_number": "FY-001",
+            "roll_number": "26FY001",
             "email": "meera@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",
@@ -40,7 +40,7 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
         "/api/v1/auth/register",
         json={
             "full_name": "Rohan Kulkarni",
-            "roll_number": "SY-001",
+            "roll_number": "25SY001",
             "email": "rohan@example.com",
             "academic_year": "second_year",
             "password": "StrongPassword1",
@@ -71,7 +71,7 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
     )
     assert log.scan_status == ScanStatus.SUCCESS
     assert log.rejection_reason is None
-    assert stu is not None and stu.roll_number == "FY-001"
+    assert stu is not None and stu.roll_number == "26FY001"
     assert "Meera Nair" in msg
 
     # 3. Duplicate scan by same first-year student at 12:20 PM IST same day -> REJECTED.
@@ -93,7 +93,7 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
         db_session, sy_token, scanner, now=_ist_as_utc(23, 12, 45)
     )
     assert sy_ok_log.scan_status == ScanStatus.SUCCESS
-    assert sy_stu is not None and sy_stu.roll_number == "SY-001"
+    assert sy_stu is not None and sy_stu.roll_number == "25SY001"
 
     # 6. Next day at 12:10 PM IST: first-year student is eligible again -> SUCCESS.
     next_day_log, _, _ = entry_service.process_scan(
@@ -122,7 +122,7 @@ def test_qr_validation_slot_enforcement_and_duplicate_prevention(
     )
     assert logs_res.status_code == 200
     assert len(logs_res.json()) == 2
-    assert logs_res.json()[0]["roll_number"] == "FY-001"
+    assert logs_res.json()[0]["roll_number"] == "26FY001"
 
     date_filtered = client.get(
         "/api/v1/entries/logs",
@@ -143,7 +143,7 @@ def test_scan_rejects_inactive_student_and_revoked_pass(
         "/api/v1/auth/register",
         json={
             "full_name": "Inactive Student",
-            "roll_number": "FY-099",
+            "roll_number": "26FY099",
             "email": "inactive@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",
@@ -187,7 +187,7 @@ def test_http_scan_endpoint_logs_and_returns_student_details(
         "/api/v1/auth/register",
         json={
             "full_name": "Priya Menon",
-            "roll_number": "FY-555",
+            "roll_number": "26FY555",
             "email": "priya@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",
@@ -214,7 +214,7 @@ def test_http_scan_endpoint_logs_and_returns_student_details(
     body = ok_res.json()
     assert body["status"] == "success"
     assert body["student_name"] == "Priya Menon"
-    assert body["roll_number"] == "FY-555"
+    assert body["roll_number"] == "26FY555"
     assert body["log"]["scanner_id"] == scanner.id
 
     # Immediate second HTTP scan on same day is rejected as duplicate.

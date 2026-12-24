@@ -6,6 +6,7 @@ from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.student import AcademicYear, Student
 from app.models.user import User, UserRole
 from app.schemas.student import StudentCreate, StudentSelfUpdate, StudentUpdate
+from app.utils.validators import validate_roll_number_for_academic_year
 
 
 def get_student_by_id(db: Session, student_id: int) -> Student | None:
@@ -119,6 +120,27 @@ def update_student(db: Session, student_id: int, payload: StudentUpdate) -> Stud
         raise NotFoundError("Student not found.")
 
     update_data = payload.model_dump(exclude_unset=True)
+
+    # Validate final combined roll_number + academic_year when either field is being updated.
+    if "roll_number" in update_data or "academic_year" in update_data:
+        final_roll = (
+            update_data["roll_number"]
+            if update_data.get("roll_number") is not None
+            else student.roll_number
+        )
+        final_year = (
+            update_data["academic_year"]
+            if update_data.get("academic_year") is not None
+            else student.academic_year
+        )
+        try:
+            final_roll = validate_roll_number_for_academic_year(final_roll, final_year)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        if "roll_number" in update_data:
+            update_data["roll_number"] = final_roll
+
     if "roll_number" in update_data and update_data["roll_number"] is not None:
         student.user.username = update_data["roll_number"].strip().lower()
 

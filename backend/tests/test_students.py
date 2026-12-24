@@ -12,7 +12,7 @@ def test_student_self_update_allows_permitted_and_blocks_protected_fields(
         "/api/v1/auth/register",
         json={
             "full_name": "Ananya Rao",
-            "roll_number": "CS26-101",
+            "roll_number": "26CS101",
             "email": "ananya@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",
@@ -32,7 +32,7 @@ def test_student_self_update_allows_permitted_and_blocks_protected_fields(
 
     # Protected fields are strictly forbidden.
     for forbidden in (
-        {"roll_number": "CS26-999"},
+        {"roll_number": "26CS999"},
         {"academic_year": "second_year"},
         {"assigned_slot": {"start_time": "12:45"}},
     ):
@@ -43,7 +43,7 @@ def test_admin_student_crud_syncs_roll_number_and_status(
     client: TestClient, db_session: Session
 ) -> None:
     admin = create_user(db_session, username="admin1", role=UserRole.ADMIN)
-    student_user = create_user(db_session, username="cs26-001", role=UserRole.STUDENT)
+    student_user = create_user(db_session, username="26cs001", role=UserRole.STUDENT)
 
     create_res = client.post(
         "/api/v1/students",
@@ -51,7 +51,7 @@ def test_admin_student_crud_syncs_roll_number_and_status(
         json={
             "user_id": student_user.id,
             "full_name": "Vikram Mehta",
-            "roll_number": "CS26-001",
+            "roll_number": "26CS001",
             "email": "Vikram@Example.com",
             "academic_year": "first_year",
         },
@@ -64,7 +64,7 @@ def test_admin_student_crud_syncs_roll_number_and_status(
     patch_res = client.patch(
         f"/api/v1/students/{student['id']}",
         headers=auth_headers(admin),
-        json={"academic_year": "second_year", "roll_number": "CS26-200"},
+        json={"academic_year": "second_year", "roll_number": "25CS200"},
     )
     assert patch_res.status_code == 200
     updated = patch_res.json()
@@ -72,7 +72,7 @@ def test_admin_student_crud_syncs_roll_number_and_status(
 
     login_res = client.post(
         "/api/v1/auth/student/login",
-        json={"roll_number": "CS26-200", "password": "StrongPass123"},
+        json={"roll_number": "25CS200", "password": "StrongPass123"},
     )
     assert login_res.status_code == 200
 
@@ -110,7 +110,7 @@ def test_create_student_rejects_non_student_user_role(
         json={
             "user_id": scanner.id,
             "full_name": "Not A Student",
-            "roll_number": "XX-999",
+            "roll_number": "26XX999",
             "email": "scanner@example.com",
             "academic_year": "first_year",
         },
@@ -123,7 +123,7 @@ def test_photo_url_and_upload_magic_byte_validation(client: TestClient) -> None:
         "/api/v1/auth/register",
         json={
             "full_name": "XSS Check",
-            "roll_number": "SEC-001",
+            "roll_number": "26SEC001",
             "email": "sec1@example.com",
             "academic_year": "first_year",
             "photo_url": "javascript:alert(1)",
@@ -136,7 +136,7 @@ def test_photo_url_and_upload_magic_byte_validation(client: TestClient) -> None:
         "/api/v1/auth/register",
         json={
             "full_name": "Upload Check",
-            "roll_number": "SEC-002",
+            "roll_number": "26SEC002",
             "email": "sec2@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",

@@ -37,7 +37,7 @@ def test_admin_creates_scanner_and_views_stats_and_history(
         headers=auth_headers(admin),
         json={
             "full_name": "Kiran Patel",
-            "roll_number": "FY-301",
+            "roll_number": "26B21A4301",
             "email": "kiran@example.com",
             "academic_year": "first_year",
             "password": "StrongPassword1",

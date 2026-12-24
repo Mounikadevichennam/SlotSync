@@ -1,10 +1,11 @@
 from datetime import datetime
 import re
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models.student import AcademicYear
 from app.schemas.slots import SlotInfo
+from app.utils.validators import normalize_roll_number, validate_roll_number_for_academic_year
 
 ROLL_NUMBER_PATTERN = re.compile(r"^[A-Za-z0-9._/-]+$")
 
@@ -42,10 +43,17 @@ class StudentCreate(BaseModel):
     @field_validator("roll_number")
     @classmethod
     def normalize_roll_number(cls, value: str) -> str:
-        cleaned = value.strip().upper()
+        cleaned = normalize_roll_number(value)
         if len(cleaned) < 2 or not ROLL_NUMBER_PATTERN.match(cleaned):
             raise ValueError("Invalid roll number format.")
         return cleaned
+
+    @model_validator(mode="after")
+    def validate_roll_prefix(self) -> "StudentCreate":
+        self.roll_number = validate_roll_number_for_academic_year(
+            self.roll_number, self.academic_year
+        )
+        return self
 
     @field_validator("email")
     @classmethod
@@ -117,7 +125,7 @@ class StudentUpdate(BaseModel):
     def normalize_optional_roll_number(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        cleaned = value.strip().upper()
+        cleaned = normalize_roll_number(value)
         if len(cleaned) < 2 or not ROLL_NUMBER_PATTERN.match(cleaned):
             raise ValueError("Invalid roll number format.")
         return cleaned

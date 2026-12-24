@@ -1,12 +1,13 @@
 from datetime import datetime
 import re
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models.student import AcademicYear
 from app.models.user import UserRole
 from app.schemas.qr_pass import QRPassRead
 from app.schemas.student import StudentRead
+from app.utils.validators import normalize_roll_number, validate_roll_number_for_academic_year
 
 USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]+$")
 ROLL_NUMBER_PATTERN = re.compile(r"^[A-Za-z0-9._/-]+$")
@@ -53,7 +54,7 @@ class StudentRegister(BaseModel):
     @field_validator("roll_number")
     @classmethod
     def normalize_roll_number(cls, value: str) -> str:
-        cleaned = value.strip().upper()
+        cleaned = normalize_roll_number(value)
         if len(cleaned) < 2:
             raise ValueError("Roll number must be at least 2 characters long.")
         if not ROLL_NUMBER_PATTERN.match(cleaned):
@@ -61,6 +62,13 @@ class StudentRegister(BaseModel):
                 "Roll number may only contain letters, numbers, dots, underscores, slashes, and hyphens."
             )
         return cleaned
+
+    @model_validator(mode="after")
+    def validate_roll_prefix(self) -> "StudentRegister":
+        self.roll_number = validate_roll_number_for_academic_year(
+            self.roll_number, self.academic_year
+        )
+        return self
 
     @field_validator("email")
     @classmethod
