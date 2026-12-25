@@ -76,7 +76,7 @@ export function RegisterPage() {
     }
     const normalizedRoll = normalizeRollNumber(form.roll_number)
     if (normalizedRoll.length < 2) {
-      setError('Roll number must be at least 2 characters long.')
+      setError('ID must be at least 2 characters long.')
       return
     }
     if (form.password.length < 8) {
@@ -176,7 +176,7 @@ export function RegisterPage() {
 
               <div>
                 <label htmlFor="roll_number" className="mb-1.5 block text-sm font-medium text-navy-800">
-                  Roll Number <span className="text-red-500">*</span>
+                  ID <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="roll_number"
@@ -189,7 +189,7 @@ export function RegisterPage() {
                   required
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Each roll number can be registered only once.
+                  Each ID can be registered only once.
                 </p>
               </div>
 

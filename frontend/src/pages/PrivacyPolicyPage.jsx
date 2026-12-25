@@ -19,7 +19,7 @@ export function PrivacyPolicyPage() {
               <h2 className="text-base font-semibold text-navy-900">1. Information We Collect</h2>
               <p className="mt-2">
                 SlotSync collects only the information required to operate college mess entry
-                verification: student full name, roll number, email address, academic year,
+                verification: student full name, ID, email address, academic year,
                 optional profile photo, bcrypt-hashed password, random QR pass token, and entry
                 scan logs (timestamp, scanner ID, scan status, and rejection reason).
               </p>
@@ -29,7 +29,7 @@ export function PrivacyPolicyPage() {
               <h2 className="text-base font-semibold text-navy-900">2. QR Code Privacy</h2>
               <p className="mt-2">
                 Individual QR passes encode only a cryptographically random opaque token. No student
-                name, roll number, email address, or other personal information is stored inside
+                name, ID, email address, or other personal information is stored inside
                 the QR image itself.
               </p>
             </section>

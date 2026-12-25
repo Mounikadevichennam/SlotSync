@@ -39,7 +39,7 @@ const ROLES = [
     title: 'Student',
     icon: GraduationCap,
     description:
-      'Register with your roll number, get your unique QR pass, and check your entry status anytime.',
+      'Register with your ID, get your unique QR pass, and check your entry status anytime.',
     highlights: ['Instant unique QR pass', 'Easy profile management', 'View your entry history'],
   },
   {

@@ -52,7 +52,7 @@ export function LoginPage() {
     if (!trimmedId || !password) {
       setError(
         selectedRole === 'student'
-          ? 'Please enter your roll number and password.'
+          ? 'Please enter your ID and password.'
           : 'Please enter your username and password.'
       )
       return
@@ -134,7 +134,7 @@ export function LoginPage() {
                 htmlFor="login-identifier"
                 className="mb-1.5 block text-sm font-medium text-navy-800"
               >
-                {selectedRole === 'student' ? 'Roll Number' : 'Username'}
+                {selectedRole === 'student' ? 'ID' : 'Username'}
               </label>
               <input
                 id="login-identifier"

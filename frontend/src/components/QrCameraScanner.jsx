@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
-import { Camera, CameraOff, Loader2, Play, RefreshCw, Square } from 'lucide-react'
+import { Camera, CameraOff, Loader2, RefreshCw } from 'lucide-react'
 import { Alert } from './Alert'
 
 function mapCameraError(err) {
@@ -186,6 +186,7 @@ export function QrCameraScanner({
   const lastDecodedRef = useRef({ token: '', time: 0 })
   const onDecodeRef = useRef(onDecode)
   const startingRef = useRef(false)
+  const selectedCameraIdRef = useRef('')
 
   const [cameras, setCameras] = useState([])
   const [selectedCameraId, setSelectedCameraId] = useState('')
@@ -196,6 +197,10 @@ export function QrCameraScanner({
   useEffect(() => {
     onDecodeRef.current = onDecode
   }, [onDecode])
+
+  useEffect(() => {
+    selectedCameraIdRef.current = selectedCameraId
+  }, [selectedCameraId])
 
   const stopScanner = useCallback(async () => {
     const instance = scannerRef.current
@@ -276,7 +281,7 @@ export function QrCameraScanner({
     }
   }, [enabled, stopScanner])
 
-  const startScanner = async (cameraIdOverride) => {
+  const startScanner = useCallback(async (cameraIdOverride) => {
     if (startingRef.current) return
 
     if (!enabled) {
@@ -315,7 +320,7 @@ export function QrCameraScanner({
         }
       }
 
-      const preferredId = cameraIdOverride || selectedCameraId
+      const preferredId = cameraIdOverride || selectedCameraIdRef.current
       const candidates = buildCameraCandidates(availableCameras, preferredId)
 
       let lastErr = null
@@ -385,6 +390,7 @@ export function QrCameraScanner({
 
           if (candidate.idForSelect) {
             setSelectedCameraId(candidate.idForSelect)
+            selectedCameraIdRef.current = candidate.idForSelect
           }
 
           // If video track ends unexpectedly (e.g. camera unplugged), report clearly.
@@ -392,7 +398,7 @@ export function QrCameraScanner({
           if (activeTrack) {
             activeTrack.onended = () => {
               stopScanner()
-              setCameraError('Camera stream ended unexpectedly. Please restart the camera.')
+              setCameraError('Camera stream ended unexpectedly. Please retry the camera.')
             }
           }
 
@@ -421,11 +427,18 @@ export function QrCameraScanner({
       startingRef.current = false
       setIsStarting(false)
     }
-  }
+  }, [enabled, regionId, stopScanner])
+
+  useEffect(() => {
+    if (enabled) {
+      startScanner()
+    }
+  }, [enabled, startScanner])
 
   const handleCameraSwitch = async (e) => {
     const nextId = e.target.value
     setSelectedCameraId(nextId)
+    selectedCameraIdRef.current = nextId
     if (isActive) {
       await startScanner(nextId)
     }
@@ -442,14 +455,6 @@ export function QrCameraScanner({
 
   return (
     <div className="space-y-4">
-      {cameraError && (
-        <Alert
-          type="error"
-          message={cameraError}
-          onClose={() => setCameraError('')}
-        />
-      )}
-
       {/* Video viewport: ALWAYS rendered with real dimensions (never display:none)
           so html5-qrcode attaches and sizes the <video> stream properly. */}
       <div className="relative min-h-[260px] w-full overflow-hidden rounded-xl border border-slate-200 bg-black">
@@ -469,12 +474,26 @@ export function QrCameraScanner({
               )}
             </div>
             <p className="mt-4 text-sm font-semibold text-white">
-              {isStarting ? 'Starting camera...' : 'Camera scanner is paused'}
+              {cameraError ? 'Camera unavailable' : isStarting ? 'Starting camera...' : 'Starting camera...'}
             </p>
-            <p className="mt-1 max-w-xs text-xs text-slate-400">
-              Click <span className="font-semibold text-white">Start Camera</span> and point at a
-              student&apos;s SlotSync QR pass to verify entry.
-            </p>
+            {cameraError ? (
+              <>
+                <p className="mt-1 max-w-sm text-xs text-slate-300">{cameraError}</p>
+                <button
+                  type="button"
+                  onClick={() => startScanner()}
+                  disabled={isStarting}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-xs font-semibold text-white hover:bg-accent-700 disabled:opacity-60"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Retry Camera
+                </button>
+              </>
+            ) : (
+              <p className="mt-1 max-w-xs text-xs text-slate-400">
+                Point the camera at a student&apos;s SlotSync QR pass.
+              </p>
+            )}
           </div>
         )}
 
@@ -503,35 +522,8 @@ export function QrCameraScanner({
       </div>
 
       {/* Camera controls */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {!isActive ? (
-            <button
-              type="button"
-              onClick={() => startScanner()}
-              disabled={isStarting}
-              className="btn-accent"
-            >
-              {isStarting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Starting...
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" />
-                  Start Camera
-                </>
-              )}
-            </button>
-          ) : (
-            <button type="button" onClick={stopScanner} className="btn-secondary">
-              <Square className="h-4 w-4" />
-              Stop Camera
-            </button>
-          )}
-        </div>
-
+      {isActive && (
+        <div className="flex justify-end">
         {cameras.length > 1 && (
           <select
             value={selectedCameraId}
@@ -546,7 +538,8 @@ export function QrCameraScanner({
             ))}
           </select>
         )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

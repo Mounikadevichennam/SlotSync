@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  CheckCircle2,
   History,
   RefreshCw,
   ScanLine,
@@ -12,7 +11,6 @@ import { Alert } from '../components/Alert'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { QrCameraScanner } from '../components/QrCameraScanner'
 import { SlotStatusBanner } from '../components/SlotStatusBanner'
-import { StatCard } from '../components/StatCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../hooks/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -147,8 +145,6 @@ export function ScannerDashboard() {
     }
   }
 
-  const successfulCount = allLogs.filter((l) => l.scan_status === 'success').length
-  const rejectedCount = allLogs.filter((l) => l.scan_status === 'rejected').length
   const logs = statusFilter
     ? allLogs.filter((l) => l.scan_status === statusFilter)
     : allLogs
@@ -189,31 +185,6 @@ export function ScannerDashboard() {
           onRefresh={handleRefreshSlots}
           isRefreshing={refreshingSlots}
         />
-
-        {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatCard
-            label="Total Scans Recorded"
-            value={loading ? '—' : allLogs.length}
-            helper="Up to 100 most recent logs for this scanner"
-            icon={ScanLine}
-            tone="navy"
-          />
-          <StatCard
-            label="Successful Scans"
-            value={loading ? '—' : successfulCount}
-            helper="Verified inside assigned IST slot"
-            icon={CheckCircle2}
-            tone="green"
-          />
-          <StatCard
-            label="Rejected Scans"
-            value={loading ? '—' : rejectedCount}
-            helper="Invalid, revoked, duplicate, or out-of-slot"
-            icon={XCircle}
-            tone="red"
-          />
-        </div>
 
         {activeTab === 'gate' && (
           <div className="grid gap-6 lg:grid-cols-12">
@@ -280,7 +251,7 @@ export function ScannerDashboard() {
                             {scanResult.student_name}
                           </h3>
                           <p className="text-sm font-semibold text-accent-700">
-                            Roll No: {scanResult.roll_number}
+                            ID: {scanResult.roll_number}
                           </p>
                         </div>
                       </div>

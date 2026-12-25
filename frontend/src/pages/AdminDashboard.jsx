@@ -394,7 +394,7 @@ export function AdminDashboard() {
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
-                        placeholder="Search by name, roll number, or email"
+                        placeholder="Search by name, ID, or email"
                         className="input-field pl-9"
                       />
                     </div>
@@ -435,7 +435,7 @@ export function AdminDashboard() {
                       <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-6 py-3">Student</th>
-                          <th className="px-6 py-3">Roll No</th>
+                          <th className="px-6 py-3">ID</th>
                           <th className="px-6 py-3">Time Slot</th>
                           <th className="px-6 py-3">Status</th>
                           <th className="px-6 py-3 text-right">Actions</th>
@@ -625,7 +625,7 @@ export function AdminDashboard() {
                       type="text"
                       value={entryRoll}
                       onChange={(e) => setEntryRoll(e.target.value)}
-                      placeholder="Roll number"
+                      placeholder="ID"
                       className="input-field uppercase"
                     />
                     <input
@@ -729,7 +729,7 @@ export function AdminDashboard() {
             </div>
             <dl className="divide-y divide-slate-100 text-sm">
               <div className="flex justify-between py-2.5">
-                <dt className="text-slate-500">Roll Number</dt>
+                <dt className="text-slate-500">ID</dt>
                 <dd className="font-semibold text-navy-900">{viewStudent.roll_number}</dd>
               </div>
               <div className="flex justify-between py-2.5">
@@ -763,7 +763,7 @@ export function AdminDashboard() {
       <Modal
         open={Boolean(editStudent)}
         title="Edit Student Details"
-        subtitle={editStudent ? `Roll Number: ${editStudent.roll_number}` : ''}
+        subtitle={editStudent ? `ID: ${editStudent.roll_number}` : ''}
         onClose={() => {
           setEditStudent(null)
           setEditModalError('')

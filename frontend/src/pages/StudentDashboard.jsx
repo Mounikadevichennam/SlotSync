@@ -35,14 +35,13 @@ import { studentService } from '../services/studentService'
 const NAV_ITEMS = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'qr', label: 'My QR Pass', icon: QrCode },
-  { key: 'history', label: 'Entry History', icon: History },
   { key: 'profile', label: 'Edit Profile', icon: User },
 ]
 
 export function StudentDashboard() {
   usePageMeta({
     title: 'Student Dashboard',
-    description: 'View your assigned SlotSync mess slot, QR pass, and entry history.',
+    description: 'View your assigned SlotSync time slot and QR pass.',
     noIndex: true,
   })
   const { setStudent } = useAuth()
@@ -54,7 +53,7 @@ export function StudentDashboard() {
   const [qrImageUrl, setQrImageUrl] = useState(null)
   const [qrBlob, setQrBlob] = useState(null)
   const [slotStatus, setSlotStatus] = useState(null)
-  const [logs, setLogs] = useState([])
+  const [latestLog, setLatestLog] = useState(null)
 
   const [loading, setLoading] = useState(true)
   const [refreshingSlots, setRefreshingSlots] = useState(false)
@@ -73,13 +72,13 @@ export function StudentDashboard() {
       const [studentData, slotData, logData] = await Promise.all([
         studentService.getMyProfile(),
         slotService.getStatus(),
-        entryService.getMyLogs({ limit: 50 }),
+        entryService.getMyLogs({ limit: 1 }),
       ])
       setProfile(studentData)
       setStudent(studentData)
       setEditForm({ full_name: studentData.full_name, email: studentData.email })
       setSlotStatus(slotData)
-      setLogs(logData)
+      setLatestLog(logData[0] || null)
 
       try {
         const [passData, blob] = await Promise.all([
@@ -184,8 +183,6 @@ export function StudentDashboard() {
   }
 
   const photoSrc = resolveAssetUrl(profile?.photo_url)
-  const successCount = logs.filter((l) => l.scan_status === 'success').length
-  const latestLog = logs[0] || null
   const isMySlotActive =
     Boolean(slotStatus?.current_active_slot) &&
     slotStatus.current_active_slot.time_slot === profile?.time_slot
@@ -193,7 +190,7 @@ export function StudentDashboard() {
   return (
     <DashboardLayout
       title="Student Dashboard"
-      subtitle="View your assigned mess slot, QR pass, and entry history"
+      subtitle="View your assigned time slot and QR pass."
       roleLabel="Student Portal"
       navItems={NAV_ITEMS}
       activeKey={activeTab}
@@ -231,20 +228,13 @@ export function StudentDashboard() {
 
             {activeTab === 'overview' && (
               <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <StatCard
                     label="Selected Time Slot"
                     value={profile.assigned_slot.display_window}
                     helper={isMySlotActive ? 'Your slot is open right now' : 'Daily entry window (IST)'}
                     icon={Clock}
                     tone={isMySlotActive ? 'green' : 'navy'}
-                  />
-                  <StatCard
-                    label="Successful Entries"
-                    value={successCount}
-                    helper={`${logs.length} total scan attempt(s)`}
-                    icon={QrCode}
-                    tone="green"
                   />
                   <StatCard
                     label="Latest Scan Status"
@@ -277,7 +267,7 @@ export function StudentDashboard() {
                           <StatusBadge status={profile.is_active ? 'active' : 'inactive'} />
                         </div>
                         <p className="mt-1 text-sm font-medium text-navy-700">
-                          Roll No: {profile.roll_number}
+                          ID: {profile.roll_number}
                         </p>
                         <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
                           <Mail className="h-4 w-4 text-slate-400" />
@@ -289,7 +279,7 @@ export function StudentDashboard() {
                     <div className="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2">
                       <div className="rounded-lg bg-slate-50 p-3.5">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                          Roll Number
+                          ID
                         </p>
                         <p className="mt-1 text-sm font-semibold text-navy-900">
                           {profile.roll_number}
@@ -390,54 +380,6 @@ export function StudentDashboard() {
               </div>
             )}
 
-            {activeTab === 'history' && (
-              <div className="card overflow-hidden">
-                <div className="border-b border-slate-200 px-6 py-4">
-                  <h2 className="text-base font-semibold text-navy-900">My Entry History</h2>
-                  <p className="text-xs text-slate-500">
-                    All scan attempts linked to your student profile (IST)
-                  </p>
-                </div>
-
-                {logs.length === 0 ? (
-                  <p className="p-8 text-center text-sm text-slate-500">
-                    No entry scans recorded yet.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
-                      <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-6 py-3">Timestamp (IST)</th>
-                          <th className="px-6 py-3">Status</th>
-                          <th className="px-6 py-3">Details / Rejection Reason</th>
-                          <th className="px-6 py-3">Scanner ID</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
-                        {logs.map((log) => (
-                          <tr key={log.id} className="hover:bg-slate-50/70">
-                            <td className="whitespace-nowrap px-6 py-3.5 text-navy-900">
-                              {formatIstTimestamp(log.scanned_at)}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-3.5">
-                              <StatusBadge status={log.scan_status} />
-                            </td>
-                            <td className="px-6 py-3.5 text-slate-600">
-                              {log.rejection_reason || 'Entry verified successfully'}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-3.5 text-slate-500">
-                              #{log.scanner_id}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
             {activeTab === 'profile' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <div className="card p-6 lg:col-span-4">
@@ -474,7 +416,7 @@ export function StudentDashboard() {
                 <div className="card p-6 lg:col-span-8">
                   <h2 className="text-base font-semibold text-navy-900">Edit Profile Details</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    You may update your name and email. Roll number and selected time slot are locked.
+                    You may update your name and email. ID and selected time slot are locked.
                   </p>
 
                   <form onSubmit={handleProfileSave} className="mt-5 space-y-4">
@@ -521,7 +463,7 @@ export function StudentDashboard() {
                       <div>
                         <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-600">
                           <Lock className="h-3.5 w-3.5" />
-                          Roll Number (Read-only)
+                          ID (Read-only)
                         </label>
                         <input
                           type="text"
