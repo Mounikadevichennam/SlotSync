@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
+import { getLoginPath } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 import { LoadingSpinner } from './LoadingSpinner'
 
@@ -11,7 +12,8 @@ export function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (!isAuthenticated) {
-    const target = sessionExpired ? '/login?expired=true' : '/login'
+    const loginPath = getLoginPath(allowedRoles?.[0])
+    const target = sessionExpired ? `${loginPath}?expired=true` : loginPath
     return <Navigate to={target} state={{ from: location.pathname }} replace />
   }
 

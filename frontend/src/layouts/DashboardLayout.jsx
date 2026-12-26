@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../components/BrandLogo'
+import { getLoginPath } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 
 export function DashboardLayout({
@@ -30,8 +31,9 @@ export function DashboardLayout({
   const displayName = student?.full_name || user?.username || 'User'
 
   const handleLogout = () => {
+    const nextPath = getLoginPath(user?.role)
     logout()
-    navigate('/login', { replace: true })
+    navigate(nextPath, { replace: true })
   }
 
   const SidebarContent = (

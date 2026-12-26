@@ -7,7 +7,6 @@ import {
   Lock,
   Mail,
   QrCode,
-  RefreshCw,
   Upload,
   User,
   UserCircle2,
@@ -15,7 +14,6 @@ import {
 import { useLocation } from 'react-router-dom'
 import { Alert } from '../components/Alert'
 import { LoadingSpinner } from '../components/LoadingSpinner'
-import { SlotStatusBanner } from '../components/SlotStatusBanner'
 import { StatCard } from '../components/StatCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../hooks/useAuth'
@@ -56,7 +54,6 @@ export function StudentDashboard() {
   const [latestLog, setLatestLog] = useState(null)
 
   const [loading, setLoading] = useState(true)
-  const [refreshingSlots, setRefreshingSlots] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(location.state?.welcomeMessage || '')
   const [warning, setWarning] = useState(location.state?.photoWarning || '')
@@ -116,18 +113,6 @@ export function StudentDashboard() {
       if (qrImageUrl) URL.revokeObjectURL(qrImageUrl)
     }
   }, [qrImageUrl])
-
-  const handleRefreshSlots = async () => {
-    setRefreshingSlots(true)
-    try {
-      const data = await slotService.getStatus()
-      setSlotStatus(data)
-    } catch (err) {
-      setError(extractApiError(err, 'Unable to refresh server time.'))
-    } finally {
-      setRefreshingSlots(false)
-    }
-  }
 
   const handleProfileSave = async (e) => {
     e.preventDefault()
@@ -195,17 +180,6 @@ export function StudentDashboard() {
       navItems={NAV_ITEMS}
       activeKey={activeTab}
       onSelectNav={setActiveTab}
-      headerActions={
-        <button
-          type="button"
-          onClick={loadDashboard}
-          disabled={loading}
-          className="btn-secondary px-3 py-1.5 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      }
     >
       <div className="space-y-6">
         {success && <Alert type="success" message={success} onClose={() => setSuccess('')} />}
@@ -220,12 +194,6 @@ export function StudentDashboard() {
           </div>
         ) : (
           <>
-            <SlotStatusBanner
-              slotStatus={slotStatus}
-              onRefresh={handleRefreshSlots}
-              isRefreshing={refreshingSlots}
-            />
-
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2">

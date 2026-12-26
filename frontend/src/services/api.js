@@ -1,8 +1,8 @@
 import axios from 'axios'
 
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
-).replace(/\/+$/, '')
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
 
 const TOKEN_KEY = 'slotsync_access_token'
 const USER_KEY = 'slotsync_user'
@@ -43,6 +43,11 @@ export const authStorage = {
       localStorage.removeItem(USER_KEY)
     } catch {
       // ignore storage errors
+    }
+    try {
+      delete api.defaults.headers.common.Authorization
+    } catch {
+      // ignore if api is not yet initialized
     }
   },
 }

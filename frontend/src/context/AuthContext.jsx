@@ -12,6 +12,12 @@ export function getDashboardPath(role) {
   return '/login'
 }
 
+export function getLoginPath(role) {
+  if (role === 'scanner') return '/scanner'
+  if (role === 'admin') return '/admin'
+  return '/login'
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authStorage.getUser())
   const [student, setStudent] = useState(null)
@@ -89,19 +95,31 @@ export function AuthProvider({ children }) {
   const loginStudent = useCallback(
     async (rollNumber, password) => {
       const data = await authService.loginStudent(rollNumber, password)
+      if (data.user.role !== 'student') {
+        clearSession(false)
+        const mismatchError = new Error('This account does not have student access.')
+        mismatchError.isRoleMismatch = true
+        throw mismatchError
+      }
       persistSession(data.access_token, data.user, data.student || null)
       return data
     },
-    [persistSession]
+    [clearSession, persistSession]
   )
 
   const loginStaff = useCallback(
-    async (username, password) => {
+    async (username, password, expectedRole = null) => {
       const data = await authService.loginStaff(username, password)
+      if (expectedRole && data.user.role !== expectedRole) {
+        clearSession(false)
+        const mismatchError = new Error(`This account does not have ${expectedRole} access.`)
+        mismatchError.isRoleMismatch = true
+        throw mismatchError
+      }
       persistSession(data.access_token, data.user, null)
       return data
     },
-    [persistSession]
+    [clearSession, persistSession]
   )
 
   const registerStudent = useCallback(

@@ -1,8 +1,9 @@
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import (
@@ -15,6 +16,9 @@ from app.api.routes import (
     students_router,
 )
 from app.core.config import settings
+
+FRONTEND_DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+RESERVED_PREFIXES = ("api/", "uploads/", "docs", "redoc", "openapi.json")
 
 logging.basicConfig(
     level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO),
@@ -103,6 +107,7 @@ def create_app() -> FastAPI:
         name="uploads",
     )
 
+    # API routes are registered before the SPA fallback so they always take priority.
     application.include_router(health_router)
     application.include_router(auth_router, prefix=settings.API_V1_PREFIX)
     application.include_router(slots_router, prefix=settings.API_V1_PREFIX)
@@ -110,6 +115,34 @@ def create_app() -> FastAPI:
     application.include_router(qr_passes_router, prefix=settings.API_V1_PREFIX)
     application.include_router(entries_router, prefix=settings.API_V1_PREFIX)
     application.include_router(admin_router, prefix=settings.API_V1_PREFIX)
+
+    # Serve the built React SPA from frontend/dist when present (single-origin mode).
+    if FRONTEND_DIST_DIR.is_dir():
+        dist_root = FRONTEND_DIST_DIR.resolve()
+        assets_dir = dist_root / "assets"
+        if assets_dir.is_dir():
+            application.mount(
+                "/assets",
+                StaticFiles(directory=str(assets_dir), check_dir=False),
+                name="frontend_assets",
+            )
+
+        index_file = dist_root / "index.html"
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str):
+            # Never swallow unknown API, upload, or OpenAPI documentation paths.
+            if full_path == "api" or full_path.startswith(RESERVED_PREFIXES):
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+
+            if full_path:
+                candidate = (dist_root / full_path).resolve()
+                if candidate.is_file() and dist_root in candidate.parents:
+                    return FileResponse(candidate)
+
+            if index_file.is_file():
+                return FileResponse(index_file)
+            return JSONResponse({"detail": "Frontend build not found."}, status_code=404)
 
     return application
 

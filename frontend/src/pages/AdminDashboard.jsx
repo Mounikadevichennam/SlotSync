@@ -6,7 +6,6 @@ import {
   History,
   LayoutDashboard,
   Plus,
-  RefreshCw,
   ScanLine,
   Search,
   UserCheck,
@@ -17,7 +16,6 @@ import {
 import { Alert } from '../components/Alert'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { Modal } from '../components/Modal'
-import { SlotStatusBanner } from '../components/SlotStatusBanner'
 import { StatCard } from '../components/StatCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { DashboardLayout } from '../layouts/DashboardLayout'
@@ -238,32 +236,10 @@ export function AdminDashboard() {
       navItems={NAV_ITEMS}
       activeKey={activeTab}
       onSelectNav={setActiveTab}
-      headerActions={
-        <button
-          type="button"
-          onClick={loadAll}
-          disabled={loading}
-          className="btn-secondary px-3 py-1.5 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      }
     >
       <div className="space-y-6">
         {success && <Alert type="success" message={success} onClose={() => setSuccess('')} />}
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-
-        {stats && (
-          <SlotStatusBanner
-            slotStatus={{
-              timezone: stats.timezone,
-              server_time_ist: stats.server_time_ist,
-              current_active_slot: stats.current_active_slot,
-            }}
-            onRefresh={loadStats}
-          />
-        )}
 
         {loading ? (
           <LoadingSpinner label="Loading admin dashboard..." />

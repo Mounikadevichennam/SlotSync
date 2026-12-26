@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   History,
-  RefreshCw,
   ScanLine,
   User,
   UserCircle2,
@@ -10,7 +9,6 @@ import {
 import { Alert } from '../components/Alert'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { QrCameraScanner } from '../components/QrCameraScanner'
-import { SlotStatusBanner } from '../components/SlotStatusBanner'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../hooks/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -22,7 +20,6 @@ import {
   resolveAssetUrl,
 } from '../services/api'
 import { entryService } from '../services/entryService'
-import { slotService } from '../services/slotService'
 
 const NAV_ITEMS = [
   { key: 'gate', label: 'Scanner Gate', icon: ScanLine },
@@ -44,9 +41,7 @@ export function ScannerDashboard() {
   const [activeTab, setActiveTab] = useState('gate')
   const [allLogs, setAllLogs] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
-  const [slotStatus, setSlotStatus] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [refreshingSlots, setRefreshingSlots] = useState(false)
   const [error, setError] = useState('')
 
   // Live QR verification state
@@ -71,14 +66,10 @@ export function ScannerDashboard() {
     setLoading(true)
     setError('')
     try {
-      const [slotData, logData] = await Promise.all([
-        slotService.getStatus(),
-        entryService.getLogs({
-          scanner_id: user?.id,
-          limit: 100,
-        }),
-      ])
-      setSlotStatus(slotData)
+      const logData = await entryService.getLogs({
+        scanner_id: user?.id,
+        limit: 100,
+      })
       setAllLogs(logData)
     } catch (err) {
       setError(extractApiError(err, 'Failed to load scanner dashboard data.'))
@@ -134,17 +125,6 @@ export function ScannerDashboard() {
     [isAuthorizedScanner, clearResumeTimer]
   )
 
-  const handleRefreshSlots = async () => {
-    setRefreshingSlots(true)
-    try {
-      setSlotStatus(await slotService.getStatus())
-    } catch (err) {
-      setError(extractApiError(err, 'Unable to refresh server time.'))
-    } finally {
-      setRefreshingSlots(false)
-    }
-  }
-
   const logs = statusFilter
     ? allLogs.filter((l) => l.scan_status === statusFilter)
     : allLogs
@@ -165,26 +145,9 @@ export function ScannerDashboard() {
           setIsPausedForResult(false)
         }
       }}
-      headerActions={
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="btn-secondary px-3 py-1.5 text-xs"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      }
     >
       <div className="space-y-6">
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-
-        <SlotStatusBanner
-          slotStatus={slotStatus}
-          onRefresh={handleRefreshSlots}
-          isRefreshing={refreshingSlots}
-        />
 
         {activeTab === 'gate' && (
           <div className="grid gap-6 lg:grid-cols-12">
