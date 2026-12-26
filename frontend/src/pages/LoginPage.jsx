@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { GraduationCap, Loader2, LogOut, ScanLine, ShieldCheck } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert } from '../components/Alert'
+import { PasswordInput } from '../components/PasswordInput'
 import { getDashboardPath } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -212,14 +213,12 @@ export function LoginPage({ role = 'student' }) {
                   >
                     Password
                   </label>
-                  <input
+                  <PasswordInput
                     id="login-password"
-                    type="password"
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="input-field"
                     required
                   />
                 </div>

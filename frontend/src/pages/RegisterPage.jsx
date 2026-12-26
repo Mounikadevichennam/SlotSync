@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, Upload, UserCircle2 } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Alert } from '../components/Alert'
+import { PasswordInput } from '../components/PasswordInput'
 import { getDashboardPath } from '../context/AuthContext'
 import { useAuth } from '../hooks/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -233,15 +234,13 @@ export function RegisterPage() {
                 <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-navy-800">
                   Password <span className="text-red-500">*</span>
                 </label>
-                <input
+                <PasswordInput
                   id="password"
                   name="password"
-                  type="password"
                   autoComplete="new-password"
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Minimum 8 characters"
-                  className="input-field"
                   minLength={8}
                   required
                 />
@@ -251,15 +250,13 @@ export function RegisterPage() {
                 <label htmlFor="confirm_password" className="mb-1.5 block text-sm font-medium text-navy-800">
                   Confirm Password <span className="text-red-500">*</span>
                 </label>
-                <input
+                <PasswordInput
                   id="confirm_password"
                   name="confirm_password"
-                  type="password"
                   autoComplete="new-password"
                   value={form.confirm_password}
                   onChange={handleChange}
                   placeholder="Re-enter password"
-                  className="input-field"
                   minLength={8}
                   required
                 />

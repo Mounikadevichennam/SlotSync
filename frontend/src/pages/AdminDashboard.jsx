@@ -16,6 +16,7 @@ import {
 import { Alert } from '../components/Alert'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { Modal } from '../components/Modal'
+import { PasswordInput } from '../components/PasswordInput'
 import { StatCard } from '../components/StatCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { DashboardLayout } from '../layouts/DashboardLayout'
@@ -841,12 +842,10 @@ export function AdminDashboard() {
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-navy-800">Password</label>
-            <input
-              type="password"
+            <PasswordInput
               value={scannerForm.password}
               onChange={(e) => setScannerForm((prev) => ({ ...prev, password: e.target.value }))}
               placeholder="Minimum 8 characters"
-              className="input-field"
               minLength={8}
               required
             />
