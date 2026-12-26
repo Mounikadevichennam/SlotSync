@@ -5,7 +5,6 @@ import {
   History,
   LayoutDashboard,
   Lock,
-  Mail,
   QrCode,
   Upload,
   User,
@@ -58,7 +57,7 @@ export function StudentDashboard() {
   const [success, setSuccess] = useState(location.state?.welcomeMessage || '')
   const [warning, setWarning] = useState(location.state?.photoWarning || '')
 
-  const [editForm, setEditForm] = useState({ full_name: '', email: '' })
+  const [editForm, setEditForm] = useState({ full_name: '' })
   const [savingProfile, setSavingProfile] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
 
@@ -73,7 +72,7 @@ export function StudentDashboard() {
       ])
       setProfile(studentData)
       setStudent(studentData)
-      setEditForm({ full_name: studentData.full_name, email: studentData.email })
+      setEditForm({ full_name: studentData.full_name })
       setSlotStatus(slotData)
       setLatestLog(logData[0] || null)
 
@@ -123,11 +122,10 @@ export function StudentDashboard() {
       // Only permitted fields are sent; roll_number, time_slot, assigned_slot are never included.
       const updated = await studentService.updateMyProfile({
         full_name: editForm.full_name.trim(),
-        email: editForm.email.trim(),
       })
       setProfile(updated)
       setStudent(updated)
-      setEditForm({ full_name: updated.full_name, email: updated.email })
+      setEditForm({ full_name: updated.full_name })
       setSuccess('Your profile details have been updated.')
     } catch (err) {
       setError(extractApiError(err, 'Could not update profile.'))
@@ -236,10 +234,6 @@ export function StudentDashboard() {
                         </div>
                         <p className="mt-1 text-sm font-medium text-navy-700">
                           ID: {profile.roll_number}
-                        </p>
-                        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-                          <Mail className="h-4 w-4 text-slate-400" />
-                          <span className="truncate">{profile.email}</span>
                         </p>
                       </div>
                     </div>
@@ -384,12 +378,12 @@ export function StudentDashboard() {
                 <div className="card p-6 lg:col-span-8">
                   <h2 className="text-base font-semibold text-navy-900">Edit Profile Details</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    You may update your name and email. ID and selected time slot are locked.
+                    You may update your name. ID and selected time slot are locked.
                   </p>
 
                   <form onSubmit={handleProfileSave} className="mt-5 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
+                      <div className="sm:col-span-2">
                         <label
                           htmlFor="edit_full_name"
                           className="mb-1.5 block text-sm font-medium text-navy-800"
@@ -405,25 +399,6 @@ export function StudentDashboard() {
                           }
                           className="input-field"
                           minLength={2}
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="edit_email"
-                          className="mb-1.5 block text-sm font-medium text-navy-800"
-                        >
-                          Email Address
-                        </label>
-                        <input
-                          id="edit_email"
-                          type="email"
-                          value={editForm.email}
-                          onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, email: e.target.value }))
-                          }
-                          className="input-field"
                           required
                         />
                       </div>

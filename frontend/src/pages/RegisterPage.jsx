@@ -23,7 +23,6 @@ export function RegisterPage() {
   const [form, setForm] = useState({
     full_name: '',
     roll_number: '',
-    email: '',
     time_slot: 'slot_1',
     password: '',
     confirm_password: '',
@@ -95,7 +94,6 @@ export function RegisterPage() {
         {
           full_name: form.full_name.trim(),
           roll_number: normalizedRoll,
-          email: form.email.trim(),
           time_slot: form.time_slot,
           password: form.password,
         },
@@ -194,23 +192,7 @@ export function RegisterPage() {
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-navy-800">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="student@college.edu"
-                  className="input-field"
-                  required
-                />
-              </div>
-
-              <div>
+              <div className="sm:col-span-2">
                 <label htmlFor="time_slot" className="mb-1.5 block text-sm font-medium text-navy-800">
                   Time Slot <span className="text-red-500">*</span>
                 </label>

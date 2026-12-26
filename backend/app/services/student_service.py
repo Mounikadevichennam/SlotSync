@@ -43,7 +43,6 @@ def list_students(
             or_(
                 Student.full_name.ilike(pattern),
                 Student.roll_number.ilike(pattern),
-                Student.email.ilike(pattern),
             )
         )
 

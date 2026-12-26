@@ -28,7 +28,7 @@ class StudentCreate(BaseModel):
     user_id: int = Field(..., gt=0)
     full_name: str = Field(..., min_length=2, max_length=150)
     roll_number: str = Field(..., min_length=2, max_length=50)
-    email: EmailStr
+    email: EmailStr | None = None
     time_slot: TimeSlot
     photo_url: str | None = Field(default=None, max_length=500)
 
@@ -48,10 +48,17 @@ class StudentCreate(BaseModel):
             raise ValueError("Invalid roll number format.")
         return cleaned
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("email")
     @classmethod
-    def normalize_email(cls, value: EmailStr) -> str:
-        return value.strip().lower()
+    def normalize_email(cls, value: EmailStr | None) -> str | None:
+        return value.strip().lower() if value is not None else None
 
     @field_validator("photo_url")
     @classmethod
@@ -80,6 +87,13 @@ class StudentSelfUpdate(BaseModel):
         if len(cleaned) < 2:
             raise ValueError("Full name must be at least 2 characters long.")
         return cleaned
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_optional_email_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("email")
     @classmethod
@@ -123,6 +137,13 @@ class StudentUpdate(BaseModel):
             raise ValueError("Invalid roll number format.")
         return cleaned
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_optional_email_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("email")
     @classmethod
     def normalize_optional_email(cls, value: EmailStr | None) -> str | None:
@@ -145,7 +166,7 @@ class StudentRead(BaseModel):
     user_id: int
     full_name: str
     roll_number: str
-    email: EmailStr
+    email: EmailStr | None = None
     time_slot: TimeSlot
     assigned_slot: SlotInfo
     photo_url: str | None

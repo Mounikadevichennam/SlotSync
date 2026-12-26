@@ -70,7 +70,7 @@ export function AdminDashboard() {
   // Modals
   const [viewStudent, setViewStudent] = useState(null)
   const [editStudent, setEditStudent] = useState(null)
-  const [editForm, setEditForm] = useState({ full_name: '', email: '', time_slot: 'slot_1' })
+  const [editForm, setEditForm] = useState({ full_name: '', time_slot: 'slot_1' })
   const [editModalError, setEditModalError] = useState('')
   const [savingStudent, setSavingStudent] = useState(false)
 
@@ -152,7 +152,6 @@ export function AdminDashboard() {
     setEditStudent(student)
     setEditForm({
       full_name: student.full_name,
-      email: student.email,
       time_slot: student.time_slot,
     })
     setEditModalError('')
@@ -167,7 +166,6 @@ export function AdminDashboard() {
     try {
       await studentService.updateStudent(editStudent.id, {
         full_name: editForm.full_name.trim(),
-        email: editForm.email.trim(),
         time_slot: editForm.time_slot,
       })
       setEditStudent(null)
@@ -371,7 +369,7 @@ export function AdminDashboard() {
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
-                        placeholder="Search by name, ID, or email"
+                        placeholder="Search by name or ID"
                         className="input-field pl-9"
                       />
                     </div>
@@ -441,7 +439,6 @@ export function AdminDashboard() {
                                     <p className="truncate font-semibold text-navy-900">
                                       {stu.full_name}
                                     </p>
-                                    <p className="truncate text-xs text-slate-500">{stu.email}</p>
                                   </div>
                                 </div>
                               </td>
@@ -701,7 +698,6 @@ export function AdminDashboard() {
               )}
               <div>
                 <h4 className="text-lg font-bold text-navy-900">{viewStudent.full_name}</h4>
-                <p className="text-sm text-slate-600">{viewStudent.email}</p>
               </div>
             </div>
             <dl className="divide-y divide-slate-100 text-sm">
@@ -763,16 +759,6 @@ export function AdminDashboard() {
                 onChange={(e) => setEditForm((prev) => ({ ...prev, full_name: e.target.value }))}
                 className="input-field"
                 minLength={2}
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-navy-800">Email</label>
-              <input
-                type="email"
-                value={editForm.email}
-                onChange={(e) => setEditForm((prev) => ({ ...prev, email: e.target.value }))}
-                className="input-field"
                 required
               />
             </div>

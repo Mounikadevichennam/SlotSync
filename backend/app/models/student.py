@@ -35,7 +35,7 @@ class Student(Base):
     )
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     roll_number: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     time_slot: Mapped[TimeSlot] = mapped_column(
         SAEnum(
             TimeSlot,

@@ -19,7 +19,7 @@ export function TermsPage() {
               <h2 className="text-base font-semibold text-navy-900">1. Eligibility & Accounts</h2>
               <p className="mt-2">
                 Public registration is limited strictly to eligible college students using their
-                valid ID and email address. Scanner and Admin accounts are issued solely
+                valid ID. Scanner and Admin accounts are issued solely
                 by authorized college administrators.
               </p>
             </section>

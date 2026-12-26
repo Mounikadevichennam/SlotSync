@@ -58,11 +58,12 @@ def register_student(db: Session, payload: StudentRegister) -> tuple[User, Stude
     if existing_roll is not None:
         raise ConflictError("This roll number is already registered.")
 
-    existing_email = db.execute(
-        select(Student.id).where(Student.email == payload.email)
-    ).scalar_one_or_none()
-    if existing_email is not None:
-        raise ConflictError("A student with this email already exists.")
+    if payload.email is not None:
+        existing_email = db.execute(
+            select(Student.id).where(Student.email == payload.email)
+        ).scalar_one_or_none()
+        if existing_email is not None:
+            raise ConflictError("A student with this email already exists.")
 
     user = User(
         username=normalized_username,

@@ -38,7 +38,7 @@ class StudentRegister(BaseModel):
 
     full_name: str = Field(..., min_length=2, max_length=150)
     roll_number: str = Field(..., min_length=2, max_length=50)
-    email: EmailStr
+    email: EmailStr | None = None
     time_slot: TimeSlot
     photo_url: str | None = Field(default=None, max_length=500)
     password: str = Field(..., min_length=8, max_length=72)
@@ -63,10 +63,17 @@ class StudentRegister(BaseModel):
             )
         return cleaned
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def blank_email_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("email")
     @classmethod
-    def normalize_email(cls, value: EmailStr) -> str:
-        return value.strip().lower()
+    def normalize_email(cls, value: EmailStr | None) -> str | None:
+        return value.strip().lower() if value is not None else None
 
     @field_validator("photo_url")
     @classmethod

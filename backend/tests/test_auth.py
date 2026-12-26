@@ -194,3 +194,40 @@ def test_me_requires_valid_bearer_token(client: TestClient) -> None:
         client.get("/api/v1/auth/me", headers={"Authorization": "Bearer invalid.jwt.token"}).status_code
         == 401
     )
+
+
+def test_student_registration_without_email_allows_multiple_students(
+    client: TestClient,
+) -> None:
+    res1 = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "No Email One",
+            "roll_number": "26NOEMAIL1",
+            "time_slot": "slot_1",
+            "password": "StrongPassword1",
+        },
+    )
+    assert res1.status_code == 201
+    assert res1.json()["student"]["email"] is None
+
+    res2 = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "No Email Two",
+            "roll_number": "26NOEMAIL2",
+            "email": "   ",
+            "time_slot": "slot_2",
+            "password": "StrongPassword1",
+        },
+    )
+    assert res2.status_code == 201
+    assert res2.json()["student"]["email"] is None
+
+    login_res = client.post(
+        "/api/v1/auth/student/login",
+        json={"roll_number": "26NOEMAIL1", "password": "StrongPassword1"},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["student"]["roll_number"] == "26NOEMAIL1"
+    assert login_res.json()["student"]["email"] is None
